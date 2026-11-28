@@ -13,11 +13,11 @@ st.markdown("Выберите продукт, укажите вес (или по
 @st.cache_data
 def load_data():
     # Загружаем основной файл
-    foods = pd.read_csv("data/foods.csv") # Укажите свой путь
+    foods = pd.read_csv("module/data/foods.csv") # Укажите свой путь
     foods[["kcal", "protein", "fat", "carbs"]] = foods[["kcal", "protein", "fat", "carbs"]].fillna(0.0)
     
     # Загружаем порции
-    portions = pd.read_csv("data/portions.csv") # Укажите свой путь
+    portions = pd.read_csv("module/data/portions.csv") # Укажите свой путь
     portions["gram_weight"] = pd.to_numeric(portions["gram_weight"], errors="coerce")
     return foods, portions
 
