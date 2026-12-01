@@ -24,7 +24,7 @@ HERE = Path(__file__).resolve().parent
 
 
 def _find(name, required=True):
-    for c in (HERE / "data" / name, HERE / name, Path(name)):
+    for c in (HERE / name, HERE / name, Path(name)):
         if c.exists():
             return c
     if required:
