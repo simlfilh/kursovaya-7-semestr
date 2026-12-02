@@ -12,6 +12,7 @@ Streamlit-страница «Рацион на день» — MILP-оптими�
 Локальный запуск:   streamlit run app.py
 """
 from pathlib import Path
+import ast
 
 import numpy as np
 import pandas as pd
@@ -40,6 +41,18 @@ try:
 except FileNotFoundError as e:
     FOODS_CSV = CLUSTER_CSV = RECIPE_CSV = None
     DATA_ERR = str(e)
+
+
+def _find_all(pattern):
+    """Все файлы по маске — описания рецептов лежат двумя частями."""
+    out = []
+    for base in (HERE / "data", HERE):
+        if base.exists():
+            out += sorted(base.glob(pattern))
+    return out
+
+
+DETAILS_CSVS = _find_all("recipes_details*.csv")
 
 
 class DataError(Exception):
@@ -82,6 +95,46 @@ def _num(df, cols):
                 df[c].astype(str).str.replace(",", ".", regex=False).str.strip(),
                 errors="coerce")
     return df
+
+
+@st.cache_data(show_spinner="Загружаю описания рецептов…")
+def load_details(paths):
+    """Описания, ингредиенты и шаги — читаются только при показе рецепта."""
+    if not paths:
+        return pd.DataFrame()
+    df = pd.concat([pd.read_csv(p) for p in paths], ignore_index=True)
+    return df.drop_duplicates("recipe_title").set_index("recipe_title")
+
+
+def _as_list(value):
+    """Колонки ingredients/directions хранятся как строковое представление списка."""
+    try:
+        v = ast.literal_eval(value)
+        return v if isinstance(v, list) else [str(v)]
+    except (ValueError, SyntaxError):
+        return [str(value)]
+
+
+def show_recipe(details, name):
+    if details.empty or name not in details.index:
+        st.info("Описание для этого блюда не загружено.")
+        return
+    rec = details.loc[name]
+    sub = str(rec.get("subcategory", "") or "")
+    kcal = float(rec.get("total_kcal", 0) or 0)
+    st.caption(f"{sub} · {kcal:.0f} ккал на всё блюдо")
+
+    desc = str(rec.get("description", "") or "").strip()
+    if desc and desc.lower() != "nan":
+        st.write(desc)
+
+    st.markdown("**Ингредиенты**")
+    for ing in _as_list(rec.get("ingredients", "")):
+        st.markdown(f"- {ing}")
+
+    st.markdown("**Приготовление**")
+    for n, step in enumerate(_as_list(rec.get("directions", "")), 1):
+        st.markdown(f"{n}. {step}")
 
 NUT = ["kcal", "protein", "fat", "carbs"]
 CLUSTER_COL = "cluster_A"
@@ -574,6 +627,7 @@ def main():
     plan = st.session_state["plan"]
     meta = st.session_state["meta"]
     targets = meta["targets"]
+    details = load_details(DETAILS_CSVS)
 
     tot = plan[["ккал", "Б", "Ж", "У"]].sum()
     cols = st.columns(4)
@@ -599,6 +653,9 @@ def main():
                 st.write("— пусто —")
             else:
                 st.dataframe(part.drop(columns=["Приём"]), hide_index=True)
+                for _, row in part[part["Тип"] == "блюдо"].iterrows():
+                    with st.expander(f"🍲 {row['Позиция']} — посмотреть рецепт"):
+                        show_recipe(details, row["Позиция"])
         st.download_button("Скачать меню CSV",
                            plan.to_csv(index=False).encode("utf-8-sig"),
                            file_name="diet_plan.csv", mime="text/csv")
