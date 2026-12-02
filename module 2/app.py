@@ -41,6 +41,48 @@ except FileNotFoundError as e:
     FOODS_CSV = CLUSTER_CSV = RECIPE_CSV = None
     DATA_ERR = str(e)
 
+
+class DataError(Exception):
+    """Файл найден, но это не тот CSV (битая шапка, другой разделитель, LFS-указатель)."""
+
+
+def read_table(path, usecols, name, min_rows=50):
+    size = path.stat().st_size / 1e6
+    head = pd.read_csv(path, nrows=0)
+    missing = [c for c in usecols if c not in head.columns]
+    if missing:
+        with open(path, "r", encoding="utf-8", errors="replace") as f:
+            first = f.readline()[:140]
+        raise DataError(
+            f"**Файл `{name}` не похож на нужный.**\n\n"
+            f"- путь: `{path}`\n"
+            f"- размер: {size:.2f} МБ\n"
+            f"- не найдены колонки: `{', '.join(missing)}`\n"
+            f"- реальные колонки: `{', '.join(map(str, list(head.columns)[:8]))}`\n"
+            f"- первая строка: `{first}`\n\n"
+            f"Скорее всего файл повреждён (пересохранён в Excel), загружен как LFS-указатель "
+            f"или это другой файл. Замени его на `recipes_with_macros.csv` из папки `data`."
+        )
+    df = pd.read_csv(path, usecols=usecols, on_bad_lines="skip")
+    if len(df) < min_rows:
+        raise DataError(
+            f"**Файл `{name}` прочитался, но строк почти нет** ({len(df)}).\n\n"
+            f"- путь: `{path}`\n"
+            f"- размер: {size:.2f} МБ\n\n"
+            f"Вероятно, другой разделитель (`;` вместо `,`) или файл обрезан."
+        )
+    return df
+
+
+def _num(df, cols):
+    """Excel сохраняет числа с запятой — приводим такие колонки к float."""
+    for c in cols:
+        if c in df.columns and not pd.api.types.is_numeric_dtype(df[c]):
+            df[c] = pd.to_numeric(
+                df[c].astype(str).str.replace(",", ".", regex=False).str.strip(),
+                errors="coerce")
+    return df
+
 NUT = ["kcal", "protein", "fat", "carbs"]
 CLUSTER_COL = "cluster_A"
 CLUSTER_NAMES = {0: "белковые", 1: "овощи/фрукты", 2: "крупы/хлеб",
@@ -117,8 +159,12 @@ def _pick(sub, Z, n, per_cat=3):
 @st.cache_data(show_spinner=False)
 def build_pool(n_food=14, n_dish=10):
     """Продукты (module 1, cluster_A) + блюда (module 2) → таблицы кандидатов."""
-    fo = pd.read_csv(FOODS_CSV)
-    cl = pd.read_csv(CLUSTER_CSV, usecols=["fdc_id", CLUSTER_COL])
+    fo = read_table(FOODS_CSV,
+                    ["fdc_id", "name", "category", "kcal", "protein", "fat", "carbs"],
+                    "foods.csv")
+    cl = read_table(CLUSTER_CSV, ["fdc_id", CLUSTER_COL], "foods_clustered_ABC.csv")
+    fo = _num(fo, ["kcal", "protein", "fat", "carbs"])
+    cl = _num(cl, ["fdc_id", CLUSTER_COL])
     fo = fo.merge(cl, on="fdc_id", how="inner")
     fo[CLUSTER_COL] = fo[CLUSTER_COL].astype(int)
 
@@ -146,7 +192,8 @@ def build_pool(n_food=14, n_dish=10):
 
     use = ["recipe_title", "category", "total_weight", "kcal_per_100g",
            "protein_per_100g", "fat_per_100g", "carbs_per_100g"]
-    rc = pd.read_csv(RECIPE_CSV, usecols=use).dropna().drop_duplicates("recipe_title")
+    rc = read_table(RECIPE_CSV, use, "recipes_with_macros.csv")
+    rc = _num(rc, use[2:]).dropna().drop_duplicates("recipe_title")
     rc = rc[rc["kcal_per_100g"].between(90, 380)
             & rc["total_weight"].between(120, 700)
             & rc["category"].str.contains(GOOD_DISH, case=False, na=False)
@@ -486,8 +533,12 @@ def main():
 
     # ---------- расчёт ----------
     if st.sidebar.button("Рассчитать рацион", type="primary"):
-        with st.spinner("Готовлю пул кандидатов…"):
-            foods, recipes = build_pool(n_food, n_dish)
+        try:
+            with st.spinner("Готовлю пул кандидатов…"):
+                foods, recipes = build_pool(n_food, n_dish)
+        except DataError as e:
+            st.error(str(e))
+            st.stop()
         with st.spinner("Решаю задачу MILP…"):
             model, sname, log, scale = solve_diet(foods, recipes, cfg)
 
