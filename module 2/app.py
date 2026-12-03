@@ -1,15 +1,15 @@
 # -*- coding: utf-8 -*-
 """
-Streamlit-страница «Рацион на день» — MILP-оптимизация питания.
+Streamlit page "Daily diet" — MILP nutrition optimization.
 
-Структура репозитория:
+Repository structure:
     app.py
     requirements.txt
     data/foods.csv
     data/foods_clustered_ABC.csv
     data/recipes_with_macros.csv
 
-Локальный запуск:   streamlit run app.py
+Run locally:   streamlit run app.py
 """
 from pathlib import Path
 import ast
@@ -19,7 +19,7 @@ import pandas as pd
 import streamlit as st
 
 # ============================================================
-# 0. ПУТИ
+# 0. PATHS
 # ============================================================
 HERE = Path(__file__).resolve().parent
 
@@ -29,7 +29,7 @@ def _find(name, required=True):
         if c.exists():
             return c
     if required:
-        raise FileNotFoundError(f"нет файла {name} (положи в папку data рядом с app.py)")
+        raise FileNotFoundError(f"missing file {name} (put it in the data folder next to app.py)")
     return None
 
 
@@ -44,7 +44,7 @@ except FileNotFoundError as e:
 
 
 def _find_all(pattern):
-    """Все файлы по маске — описания рецептов лежат двумя частями."""
+    """All files matching the pattern — recipe details come in two parts."""
     out = []
     for base in (HERE / "data", HERE):
         if base.exists():
@@ -56,7 +56,7 @@ DETAILS_CSVS = _find_all("recipes_details*.csv")
 
 
 class DataError(Exception):
-    """Файл найден, но это не тот CSV (битая шапка, другой разделитель, LFS-указатель)."""
+    """The file exists but it is not the right CSV (broken header, different delimiter, LFS pointer)."""
 
 
 def read_table(path, usecols, name, min_rows=50):
@@ -67,28 +67,28 @@ def read_table(path, usecols, name, min_rows=50):
         with open(path, "r", encoding="utf-8", errors="replace") as f:
             first = f.readline()[:140]
         raise DataError(
-            f"**Файл `{name}` не похож на нужный.**\n\n"
-            f"- путь: `{path}`\n"
-            f"- размер: {size:.2f} МБ\n"
-            f"- не найдены колонки: `{', '.join(missing)}`\n"
-            f"- реальные колонки: `{', '.join(map(str, list(head.columns)[:8]))}`\n"
-            f"- первая строка: `{first}`\n\n"
-            f"Скорее всего файл повреждён (пересохранён в Excel), загружен как LFS-указатель "
-            f"или это другой файл. Замени его на `recipes_with_macros.csv` из папки `data`."
+            f"**File `{name}` does not look like the expected one.**\n\n"
+            f"- path: `{path}`\n"
+            f"- size: {size:.2f} MB\n"
+            f"- missing columns: `{', '.join(missing)}`\n"
+            f"- actual columns: `{', '.join(map(str, list(head.columns)[:8]))}`\n"
+            f"- first line: `{first}`\n\n"
+            f"Most likely the file is corrupted (re-saved in Excel), was uploaded as an LFS pointer, "
+            f"or it is a different file. Replace it with `recipes_with_macros.csv` from the `data` folder."
         )
     df = pd.read_csv(path, usecols=usecols, on_bad_lines="skip")
     if len(df) < min_rows:
         raise DataError(
-            f"**Файл `{name}` прочитался, но строк почти нет** ({len(df)}).\n\n"
-            f"- путь: `{path}`\n"
-            f"- размер: {size:.2f} МБ\n\n"
-            f"Вероятно, другой разделитель (`;` вместо `,`) или файл обрезан."
+            f"**File `{name}` was read, but it has almost no rows** ({len(df)}).\n\n"
+            f"- path: `{path}`\n"
+            f"- size: {size:.2f} MB\n\n"
+            f"Probably a different delimiter (`;` instead of `,`) or the file is truncated."
         )
     return df
 
 
 def _num(df, cols):
-    """Excel сохраняет числа с запятой — приводим такие колонки к float."""
+    """Excel saves numbers with a comma — convert such columns to float."""
     for c in cols:
         if c in df.columns and not pd.api.types.is_numeric_dtype(df[c]):
             df[c] = pd.to_numeric(
@@ -97,9 +97,9 @@ def _num(df, cols):
     return df
 
 
-@st.cache_data(show_spinner="Загружаю описания рецептов…")
+@st.cache_data(show_spinner="Loading recipe descriptions…")
 def load_details(paths):
-    """Описания, ингредиенты и шаги — читаются только при показе рецепта."""
+    """Descriptions, ingredients and steps — read only when a recipe is shown."""
     if not paths:
         return pd.DataFrame()
     df = pd.concat([pd.read_csv(p) for p in paths], ignore_index=True)
@@ -107,7 +107,7 @@ def load_details(paths):
 
 
 def _as_list(value):
-    """Колонки ingredients/directions хранятся как строковое представление списка."""
+    """The ingredients/directions columns are stored as a string representation of a list."""
     try:
         v = ast.literal_eval(value)
         return v if isinstance(v, list) else [str(v)]
@@ -117,29 +117,29 @@ def _as_list(value):
 
 def show_recipe(details, name):
     if details.empty or name not in details.index:
-        st.info("Описание для этого блюда не загружено.")
+        st.info("No description has been loaded for this dish.")
         return
     rec = details.loc[name]
     sub = str(rec.get("subcategory", "") or "")
     kcal = float(rec.get("total_kcal", 0) or 0)
-    st.caption(f"{sub} · {kcal:.0f} ккал на всё блюдо")
+    st.caption(f"{sub} · {kcal:.0f} kcal for the whole dish")
 
     desc = str(rec.get("description", "") or "").strip()
     if desc and desc.lower() != "nan":
         st.write(desc)
 
-    st.markdown("**Ингредиенты**")
+    st.markdown("**Ingredients**")
     for ing in _as_list(rec.get("ingredients", "")):
         st.markdown(f"- {ing}")
 
-    st.markdown("**Приготовление**")
+    st.markdown("**Method**")
     for n, step in enumerate(_as_list(rec.get("directions", "")), 1):
         st.markdown(f"{n}. {step}")
 
 NUT = ["kcal", "protein", "fat", "carbs"]
 CLUSTER_COL = "cluster_A"
-CLUSTER_NAMES = {0: "белковые", 1: "овощи/фрукты", 2: "крупы/хлеб",
-                 3: "жировые", 4: "смешанные/фастфуд"}
+CLUSTER_NAMES = {0: "protein", 1: "vegetables/fruit", 2: "grains/bread",
+                 3: "fats", 4: "mixed/fast food"}
 
 SKIP_CAT = {"Restaurant Foods", "Fast Foods", "Sweets", "Snacks", "Baby Foods",
             "American Indian/Alaska Native Foods", "Spices and Herbs", "Beverages"}
@@ -172,10 +172,10 @@ DEFAULT_CAP = (30, 300)
 
 
 # ============================================================
-# 1. ДАННЫЕ: ПУЛ КАНДИДАТОВ
+# 1. DATA: CANDIDATE POOL
 # ============================================================
 def _feat7(g, params=None):
-    """7 признаков варианта A: log(граммы) + доли калорий из БЖУ."""
+    """7 features of variant A: log(grams) + calorie shares from protein/fat/carbs."""
     logs = np.log1p(g[NUT].clip(lower=0).values)
     sh = g[["protein", "fat", "carbs"]].clip(lower=0).values * np.array([4.0, 9.0, 4.0])
     s = sh.sum(axis=1, keepdims=True)
@@ -193,7 +193,7 @@ def _feat7(g, params=None):
 
 
 def _pick(sub, Z, n, per_cat=3):
-    """n самых типичных позиций кластера, по возможности из разных категорий."""
+    """The n most typical items of a cluster, from different categories when possible."""
     d = np.linalg.norm(Z - Z.mean(axis=0), axis=1)
     out = []
     for cat in sub["category"].value_counts().index:
@@ -211,7 +211,7 @@ def _pick(sub, Z, n, per_cat=3):
 
 @st.cache_data(show_spinner=False)
 def build_pool(n_food=14, n_dish=10):
-    """Продукты (module 1, cluster_A) + блюда (module 2) → таблицы кандидатов."""
+    """Foods (module 1, cluster_A) + dishes (module 2) → candidate tables."""
     fo = read_table(FOODS_CSV,
                     ["fdc_id", "name", "category", "kcal", "protein", "fat", "carbs"],
                     "foods.csv")
@@ -289,7 +289,7 @@ def build_pool(n_food=14, n_dish=10):
 
 
 # ============================================================
-# 2. МОДЕЛЬ MILP
+# 2. MILP MODEL
 # ============================================================
 def build_model(foods, recipes, cfg, tol_scale=1.0):
     import pyomo.environ as pyo
@@ -313,12 +313,12 @@ def build_model(foods, recipes, cfg, tol_scale=1.0):
         (j, n): float(recipes.at[j, n]) * cfg["portion_g"] / 100.0
         for j in m.RECIPES for n in m.NUTRIENTS})
     m.recipe_compat = pyo.Param(m.RECIPES, m.MEALS, initialize={
-        (j, k): int(recipes.at[j, "is_breakfast"] if k == "Завтрак"
+        (j, k): int(recipes.at[j, "is_breakfast"] if k == "Breakfast"
                     else not recipes.at[j, "is_breakfast"])
         for j in m.RECIPES for k in m.MEALS})
 
-    m.x = pyo.Var(m.FOODS, m.MEALS, domain=pyo.NonNegativeReals)   # граммы
-    m.y = pyo.Var(m.RECIPES, m.MEALS, domain=pyo.NonNegativeReals)  # порции
+    m.x = pyo.Var(m.FOODS, m.MEALS, domain=pyo.NonNegativeReals)   # grams
+    m.y = pyo.Var(m.RECIPES, m.MEALS, domain=pyo.NonNegativeReals)  # portions
     m.z = pyo.Var(m.FOODS, m.MEALS, domain=pyo.Binary)
     m.w = pyo.Var(m.RECIPES, m.MEALS, domain=pyo.Binary)
     m.dev = pyo.Var(m.NUTRIENTS, domain=pyo.NonNegativeReals)
@@ -427,7 +427,7 @@ def build_model(foods, recipes, cfg, tol_scale=1.0):
 
 
 def solve_diet(foods, recipes, cfg):
-    """Возвращает (модель, имя решателя, лог попыток, использованный масштаб допусков)."""
+    """Returns (model, solver name, attempt log, tolerance scale used)."""
     try:
         import pyomo.environ as pyo
     except ImportError:
@@ -464,7 +464,7 @@ def plan_frame(foods, recipes, model, cfg):
             g = pyo.value(model.x[i, k])
             if g and g > 0.5:
                 rows.append([k, foods.at[i, "name"], int(foods.at[i, "cluster"]),
-                             CLUSTER_NAMES.get(int(foods.at[i, "cluster"]), "?"), "продукт",
+                             CLUSTER_NAMES.get(int(foods.at[i, "cluster"]), "?"), "food",
                              round(g), round(g * foods.at[i, "kcal"] / 100, 1),
                              round(g * foods.at[i, "protein"] / 100, 1),
                              round(g * foods.at[i, "fat"] / 100, 1),
@@ -474,99 +474,99 @@ def plan_frame(foods, recipes, model, cfg):
             if p and p > 0.01:
                 grams = p * cfg["portion_g"]
                 rows.append([k, recipes.at[j, "name"], int(recipes.at[j, "cluster"]),
-                             CLUSTER_NAMES.get(int(recipes.at[j, "cluster"]), "?"), "блюдо",
+                             CLUSTER_NAMES.get(int(recipes.at[j, "cluster"]), "?"), "dish",
                              round(grams), round(grams * recipes.at[j, "kcal"] / 100, 1),
                              round(grams * recipes.at[j, "protein"] / 100, 1),
                              round(grams * recipes.at[j, "fat"] / 100, 1),
                              round(grams * recipes.at[j, "carbs"] / 100, 1)])
-    return pd.DataFrame(rows, columns=["Приём", "Позиция", "Кластер", "Группа", "Тип",
-                                       "Граммы", "ккал", "Б", "Ж", "У"])
+    return pd.DataFrame(rows, columns=["Meal", "Item", "Cluster", "Group", "Type",
+                                       "Grams", "kcal", "Protein", "Fat", "Carbs"])
 
 
 # ============================================================
-# 3. СТРАНИЦА
+# 3. PAGE
 # ============================================================
 def main():
-    st.set_page_config(page_title="Рацион на день · MILP", page_icon="🥗", layout="wide")
+    st.set_page_config(page_title="Daily diet · MILP", page_icon="🥗", layout="wide")
 
-    st.title("🥗 Рацион на день — оптимизация MILP")
-    st.caption("Кластеризация продуктов → задача целочисленного линейного программирования "
-               "→ меню по приёмам пищи")
+    st.title("🥗 Daily diet — MILP optimization")
+    st.caption("Food clustering → integer linear programming problem "
+               "→ menu by meal")
 
     if DATA_ERR:
-        st.error("Не найдены файлы данных. Положи их в папку `data` рядом с `app.py`:\n"
+        st.error("Data files not found. Put them in the `data` folder next to `app.py`:\n"
                  "`foods.csv`, `foods_clustered_ABC.csv`, `recipes_with_macros.csv`.\n\n"
                  + DATA_ERR)
         st.stop()
 
-    # ---------- сайдбар ----------
+    # ---------- sidebar ----------
     with st.sidebar:
-        st.header("Человек")
+        st.header("Person")
         c1, c2 = st.columns(2)
-        sex = c1.selectbox("Пол", ["Ж", "М"])
-        age = c2.number_input("Возраст", 14, 90, 22)
-        height = c1.number_input("Рост, см", 120, 220, 168)
-        weight = c2.number_input("Вес, кг", 35, 200, 60)
+        sex = c1.selectbox("Sex", ["Female", "Male"])
+        age = c2.number_input("Age", 14, 90, 22)
+        height = c1.number_input("Height, cm", 120, 220, 168)
+        weight = c2.number_input("Weight, kg", 35, 200, 60)
         activity = st.select_slider(
-            "Активность", options=[1.2, 1.375, 1.55, 1.725], value=1.375,
-            format_func=lambda x: {1.2: "сидячая", 1.375: "лёгкая",
-                                   1.55: "средняя", 1.725: "высокая"}[x])
+            "Activity", options=[1.2, 1.375, 1.55, 1.725], value=1.375,
+            format_func=lambda x: {1.2: "sedentary", 1.375: "light",
+                                   1.55: "moderate", 1.725: "high"}[x])
         goal = st.select_slider(
-            "Цель", options=[-0.15, 0.0, 0.10], value=0.0,
-            format_func=lambda x: {-0.15: "похудение", 0.0: "поддержание",
-                                   0.10: "набор"}[x])
+            "Goal", options=[-0.15, 0.0, 0.10], value=0.0,
+            format_func=lambda x: {-0.15: "lose weight", 0.0: "maintain",
+                                   0.10: "gain"}[x])
 
-        bmr = (10 * weight + 6.25 * height - 5 * age + (5 if sex == "М" else -161))
+        bmr = (10 * weight + 6.25 * height - 5 * age + (5 if sex == "Male" else -161))
         auto_kcal = bmr * activity * (1 + goal)
 
         st.divider()
-        st.header("Норма")
-        manual = st.checkbox("Задать вручную", value=False)
+        st.header("Target")
+        manual = st.checkbox("Set manually", value=False)
         if manual:
-            kcal = st.number_input("Калории, ккал", 1200.0, 4000.0,
+            kcal = st.number_input("Calories, kcal", 1200.0, 4000.0,
                                    float(round(auto_kcal / 50) * 50))
-            p_g = st.number_input("Белки, г", 40.0, 300.0, 120.0)
-            f_g = st.number_input("Жиры, г", 20.0, 200.0, 70.0)
-            c_g = st.number_input("Углеводы, г", 50.0, 600.0, 250.0)
+            p_g = st.number_input("Protein, g", 40.0, 300.0, 120.0)
+            f_g = st.number_input("Fat, g", 20.0, 200.0, 70.0)
+            c_g = st.number_input("Carbs, g", 50.0, 600.0, 250.0)
         else:
-            st.metric("Расчётная норма", f"{auto_kcal:.0f} ккал")
-            sp = st.slider("Доля белка, %", 10, 35, 20)
-            sf = st.slider("Доля жира, %", 15, 45, 30)
+            st.metric("Estimated target", f"{auto_kcal:.0f} kcal")
+            sp = st.slider("Protein share, %", 10, 35, 20)
+            sf = st.slider("Fat share, %", 15, 45, 30)
             sc = 100 - sp - sf
-            st.caption(f"Углеводы: {sc} %")
+            st.caption(f"Carbs: {sc} %")
             kcal = float(round(auto_kcal / 10) * 10)
             p_g, f_g, c_g = kcal * sp / 100 / 4, kcal * sf / 100 / 9, kcal * sc / 100 / 4
 
         st.divider()
-        st.header("Коридоры")
-        tol_kcal = st.slider("Калории, ±%", 2, 15, 6)
-        tol_p = st.slider("Белки, ±г", 5, 50, 25)
-        tol_f = st.slider("Жиры, ±г", 5, 40, 18)
-        tol_c = st.slider("Углеводы, ±г", 10, 80, 45)
+        st.header("Tolerances")
+        tol_kcal = st.slider("Calories, ±%", 2, 15, 6)
+        tol_p = st.slider("Protein, ±g", 5, 50, 25)
+        tol_f = st.slider("Fat, ±g", 5, 40, 18)
+        tol_c = st.slider("Carbs, ±g", 10, 80, 45)
 
-        with st.expander("Приёмы пищи"):
-            sh_b = st.slider("Завтрак, %", 10, 40, 25)
-            sh_l = st.slider("Обед, %", 20, 55, 45)
+        with st.expander("Meals"):
+            sh_b = st.slider("Breakfast, %", 10, 40, 25)
+            sh_l = st.slider("Lunch, %", 20, 55, 45)
             sh_d = 100 - sh_b - sh_l
-            st.caption(f"Ужин: {sh_d} %")
-            meal_tol = st.slider("Отклонение приёма, ±%", 5, 30, 20)
+            st.caption(f"Dinner: {sh_d} %")
+            meal_tol = st.slider("Meal deviation, ±%", 5, 30, 20)
 
-        with st.expander("Ограничения модели"):
-            min_meal = st.number_input("Мин. позиций в приёме", 1, 5, 2)
-            min_day = st.number_input("Мин. позиций за день", 3, 20, 8)
-            item_share = st.slider("Макс. доля одной позиции в приёме, %", 30, 90, 60)
-            plant_share = st.slider("Растительная часть приёма, мин. %", 0, 40, 15)
-            prot_share = st.slider("Белковая часть приёма, мин. %", 0, 50, 25)
-            n_food = st.slider("Продуктов из кластера", 5, 20, 14)
-            n_dish = st.slider("Блюд из кластера", 3, 15, 10)
+        with st.expander("Model constraints"):
+            min_meal = st.number_input("Min items per meal", 1, 5, 2)
+            min_day = st.number_input("Min items per day", 3, 20, 8)
+            item_share = st.slider("Max share of one item per meal, %", 30, 90, 60)
+            plant_share = st.slider("Plant part of meal, min %", 0, 40, 15)
+            prot_share = st.slider("Protein part of meal, min %", 0, 50, 25)
+            n_food = st.slider("Foods per cluster", 5, 20, 14)
+            n_dish = st.slider("Dishes per cluster", 3, 15, 10)
 
     if sh_d < 0 or sh_d > 60:
-        st.error("Доли приёмов пищи не сходятся: завтрак + обед > 100 %. Уменьши их.")
+        st.error("Meal shares do not add up: breakfast + lunch > 100 %. Reduce them.")
         st.stop()
 
     cfg = {
-        "meals": ["Завтрак", "Обед", "Ужин"],
-        "meal_shares": {"Завтрак": sh_b / 100, "Обед": sh_l / 100, "Ужин": sh_d / 100},
+        "meals": ["Breakfast", "Lunch", "Dinner"],
+        "meal_shares": {"Breakfast": sh_b / 100, "Lunch": sh_l / 100, "Dinner": sh_d / 100},
         "meal_tol": meal_tol / 100,
         "targets": {"kcal": kcal, "protein": float(p_g),
                     "fat": float(f_g), "carbs": float(c_g)},
@@ -584,24 +584,24 @@ def main():
         "weights": {"kcal": 1.0, "protein": 5.0, "fat": 3.0, "carbs": 2.0},
     }
 
-    # ---------- расчёт ----------
-    if st.sidebar.button("Рассчитать рацион", type="primary"):
+    # ---------- computation ----------
+    if st.sidebar.button("Build the diet", type="primary"):
         try:
-            with st.spinner("Готовлю пул кандидатов…"):
+            with st.spinner("Building the candidate pool…"):
                 foods, recipes = build_pool(n_food, n_dish)
         except DataError as e:
             st.error(str(e))
             st.stop()
-        with st.spinner("Решаю задачу MILP…"):
+        with st.spinner("Solving the MILP…"):
             model, sname, log, scale = solve_diet(foods, recipes, cfg)
 
         if sname is None:
-            st.error("Нет решателя. Добавь в `requirements.txt` пакеты `pyomo` и `highspy`.")
+            st.error("No solver available. Add the `pyomo` and `highspy` packages to `requirements.txt`.")
             st.stop()
         if model is None:
-            st.error("Решение не найдено. Расширь коридоры или уменьши минимальное "
-                     "число позиций.")
-            st.json([{"допуски": f"x{s}", "статус": c} for s, c in log])
+            st.error("No solution found. Widen the tolerances or reduce the minimum "
+                     "number of items.")
+            st.json([{"tolerance_scale": f"x{s}", "status": c} for s, c in log])
             st.stop()
 
         st.session_state["plan"] = plan_frame(foods, recipes, model, cfg)
@@ -610,17 +610,18 @@ def main():
                                     "shares": cfg["meal_shares"]}
 
     if "plan" not in st.session_state:
-        st.info("Задай параметры слева и нажми **Рассчитать рацион**.")
+        st.info("Set the parameters on the left and click **Build the diet**.")
         st.markdown("""
-**Как это работает**
+**How it works**
 
-1. Продукты из `module 1` разложены на 5 кластеров (вариант A: логарифмы граммов + доли
-   калорий из БЖУ), готовые блюда из `module 2` отнесены к тем же кластерам по ближайшему центроиду.
-2. Из каждого кластера берутся самые типичные позиции — это пул кандидатов (сотня, а не 8000:
-   иначе задача становится нерешаемой).
-3. MILP решает, сколько граммов каждой позиции съесть в каждый приём пищи.
-4. Ограничения: коридоры КБЖУ, размеры порций, минимум позиций, структура тарелки,
-   разнообразие по кластерам. Цель — минимум отклонения от нормы.
+1. Foods from `module 1` are split into 5 clusters (variant A: log grams + calorie
+   shares from protein/fat/carbs), and ready-made dishes from `module 2` are assigned
+   to the same clusters by the nearest centroid.
+2. The most typical items from each cluster form the candidate pool (about a hundred
+   instead of 8000: otherwise the problem becomes unsolvable).
+3. MILP decides how many grams of each item to eat at each meal.
+4. Constraints: macro tolerance corridors, portion sizes, minimum number of items,
+   plate structure, diversity by cluster. The objective is the minimum deviation from the target.
         """)
         st.stop()
 
@@ -629,78 +630,78 @@ def main():
     targets = meta["targets"]
     details = load_details(DETAILS_CSVS)
 
-    tot = plan[["ккал", "Б", "Ж", "У"]].sum()
+    tot = plan[["kcal", "Protein", "Fat", "Carbs"]].sum()
     cols = st.columns(4)
     for col, label, fact, norm, unit in zip(
             cols,
-            ["Калории", "Белки", "Жиры", "Углеводы"],
-            [tot["ккал"], tot["Б"], tot["Ж"], tot["У"]],
+            ["Calories", "Protein", "Fat", "Carbs"],
+            [tot["kcal"], tot["Protein"], tot["Fat"], tot["Carbs"]],
             [targets["kcal"], targets["protein"], targets["fat"], targets["carbs"]],
-            ["ккал", "г", "г", "г"]):
-        col.metric(f"{label}, {unit}", f"{fact:.0f}", f"{fact - norm:+.0f} к норме")
+            ["kcal", "g", "g", "g"]):
+        col.metric(f"{label}, {unit}", f"{fact:.0f}", f"{fact - norm:+.0f} vs target")
 
-    st.caption(f"решатель: {meta['solver']} · допуски: x{meta['scale']} · "
-               f"позиций: {len(plan)} · группы: {', '.join(sorted(plan['Группа'].unique()))}")
+    st.caption(f"solver: {meta['solver']} · tolerances: x{meta['scale']} · "
+               f"items: {len(plan)} · groups: {', '.join(sorted(plan['Group'].unique()))}")
 
-    tab1, tab2, tab3 = st.tabs(["Меню по приёмам", "Баланс", "О модели"])
+    tab1, tab2, tab3 = st.tabs(["Menu by meal", "Balance", "About the model"])
 
     with tab1:
         for meal in meta["meals"]:
-            part = plan[plan["Приём"] == meal].sort_values("ккал", ascending=False)
+            part = plan[plan["Meal"] == meal].sort_values("kcal", ascending=False)
             norm = targets["kcal"] * meta["shares"][meal]
-            st.subheader(f"{meal} — {part['ккал'].sum():.0f} ккал (норма {norm:.0f})")
+            st.subheader(f"{meal} — {part['kcal'].sum():.0f} kcal (target {norm:.0f})")
             if part.empty:
-                st.write("— пусто —")
+                st.write("— empty —")
             else:
-                st.dataframe(part.drop(columns=["Приём"]), hide_index=True)
-                for _, row in part[part["Тип"] == "блюдо"].iterrows():
-                    with st.expander(f"🍲 {row['Позиция']} — посмотреть рецепт"):
-                        show_recipe(details, row["Позиция"])
-        st.download_button("Скачать меню CSV",
+                st.dataframe(part.drop(columns=["Meal"]), hide_index=True)
+                for _, row in part[part["Type"] == "dish"].iterrows():
+                    with st.expander(f"🍲 {row['Item']} — view recipe"):
+                        show_recipe(details, row["Item"])
+        st.download_button("Download menu CSV",
                            plan.to_csv(index=False).encode("utf-8-sig"),
                            file_name="diet_plan.csv", mime="text/csv")
 
     with tab2:
         chart = pd.DataFrame({
-            "норма": [targets["kcal"] * meta["shares"][m] for m in meta["meals"]],
-            "факт": [plan.loc[plan["Приём"] == m, "ккал"].sum() for m in meta["meals"]],
+            "target": [targets["kcal"] * meta["shares"][m] for m in meta["meals"]],
+            "actual": [plan.loc[plan["Meal"] == m, "kcal"].sum() for m in meta["meals"]],
         }, index=meta["meals"])
         st.bar_chart(chart)
 
-        st.markdown("**КБЖУ по приёмам**")
-        by_meal = plan.groupby("Приём")[["ккал", "Б", "Ж", "У"]].sum().reindex(meta["meals"])
-        by_meal.loc["Итого"] = by_meal.sum(numeric_only=True)
+        st.markdown("**Macros by meal**")
+        by_meal = plan.groupby("Meal")[["kcal", "Protein", "Fat", "Carbs"]].sum().reindex(meta["meals"])
+        by_meal.loc["Total"] = by_meal.sum(numeric_only=True)
         st.dataframe(by_meal.round(1))
 
-        st.markdown("**Вклад групп продуктов**")
-        by_cluster = (plan.groupby("Группа")["ккал"].sum()
-                      .sort_values(ascending=False).to_frame("ккал"))
-        by_cluster["доля, %"] = (100 * by_cluster["ккал"] / by_cluster["ккал"].sum()).round(1)
+        st.markdown("**Contribution of food groups**")
+        by_cluster = (plan.groupby("Group")["kcal"].sum()
+                      .sort_values(ascending=False).to_frame("kcal"))
+        by_cluster["share, %"] = (100 * by_cluster["kcal"] / by_cluster["kcal"].sum()).round(1)
         st.dataframe(by_cluster)
 
         if meta["scale"] is None:
-            st.warning("Жёсткие коридоры сняты: КБЖУ только штрафуются в цели.")
+            st.warning("Hard tolerance corridors are disabled: macros are only penalized in the objective.")
         elif meta["scale"] != 1.0:
-            st.warning(f"Коридоры пришлось расширить в {meta['scale']} раза — "
-                       f"исходные слишком узкие для этого пула.")
+            st.warning(f"The corridors had to be widened {meta['scale']} times — "
+                       f"the original ones are too narrow for this pool.")
 
     with tab3:
         st.markdown(r"""
-**Постановка задачи**
+**Problem formulation**
 
-| Компонент | Содержание |
+| Component | Content |
 |---|---|
-| Переменные | $x_{i,k}$ — граммы позиции $i$ в приём $k$; $z_{i,k}\in\{0,1\}$ — выбрана ли; $y_{j,k}$ — порции блюда |
-| Цель | $\min \sum_n w_n \frac{dev_n}{T_n} + \lambda \sum z$ |
-| Коридоры | $T_n \pm \Delta_n$ по калориям, белкам, жирам, углеводам |
-| Порции | $min_i z_{i,k} \le x_{i,k} \le max_i z_{i,k}$, за день — не больше одной максимальной порции |
-| Разнообразие | по кластеру от 1 до 5 позиций; кластер «смешанные/фастфуд» — не более 15 % калорий |
-| Тарелка | растительная часть приёма ≥ 15 %, белковая ≥ 25 % калорий приёма |
+| Variables | $x_{i,k}$ — grams of item $i$ in meal $k$; $z_{i,k}\in\{0,1\}$ — whether it is selected; $y_{j,k}$ — dish portions |
+| Objective | $\min \sum_n w_n \frac{dev_n}{T_n} + \lambda \sum z$ |
+| Corridors | $T_n \pm \Delta_n$ for calories, protein, fat, carbs |
+| Portions | $min_i z_{i,k} \le x_{i,k} \le max_i z_{i,k}$; per day — no more than one maximum portion |
+| Diversity | 1 to 5 items per cluster; the "mixed/fast food" cluster — no more than 15 % of calories |
+| Plate | plant part of a meal ≥ 15 %, protein part ≥ 25 % of meal calories |
 
-Все ограничения линейные, поэтому задача остаётся MILP и решается HiGHS за секунды.
+All constraints are linear, so the problem remains a MILP and HiGHS solves it in seconds.
 
-**Данные:** USDA FoodData Central (продукты, КБЖУ на 100 г) и Allrecipes (блюда, КБЖУ на 100 г,
-порция 300 г).
+**Data:** USDA FoodData Central (foods, macros per 100 g) and Allrecipes (dishes, macros per 100 g,
+portion 300 g).
         """)
 
 
