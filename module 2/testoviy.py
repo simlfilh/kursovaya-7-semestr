@@ -463,6 +463,24 @@ def build_model(foods, recipes, cfg, tol_scale=1.0): # tol_scale=1.0 - коэф�
     m.dish_compat = pyo.Constraint(
         m.RECIPES, m.MEALS, rule=lambda m, j, k: m.y[j, k] <= y_max * m.recipe_compat[j, k]) # y[j, k] ≤ y_max · compat[j, k]
 
+    # Блюдо не может стоять в двух приёмах одного дня (иначе 0.5 + 0.5 порции
+    # выглядят как повтор блюда в меню)
+    m.dish_once = pyo.Constraint(
+        m.RECIPES, rule=lambda m, j: sum(m.w[j, k] for k in m.MEALS) <= 1)
+
+    # Блюда, уже использованные в другие дни недели: w[j, k] = 0
+    banned_names = set(cfg.get("banned_dishes") or ())
+    banned_j = [j for j in m.RECIPES if str(recipes.at[j, "name"]) in banned_names]
+    if banned_j:
+        m.dish_ban = pyo.Constraint(
+            banned_j, m.MEALS, rule=lambda m, j, k: m.w[j, k] == 0)
+
+    # Минимум блюд в дневном меню
+    if cfg.get("min_dishes_day", 0) > 0:
+        m.dish_min_day = pyo.Constraint(
+            rule=lambda m: sum(m.w[j, k] for j in m.RECIPES for k in m.MEALS)
+            >= cfg["min_dishes_day"])
+
     # Коридор по нутриентам (жёсткое требование) (6)
     # T[n] − Δ[n]·σ ≤ Σ_i a[i,n]·x[i,k]/100 + Σ_j b[j,n]·y[j,k] ≤ T[n] + Δ[n]·σ
     def total(m, n):
@@ -666,30 +684,43 @@ def solve_week(foods, recipes, cfg):
     """Меню на неделю: MILP решается последовательно по дням.
 
     Каждый день — отдельная задача build_model с теми же ограничениями,
-    поэтому любой день недели сбалансирован сам по себе. После решения дня
-    использованные блюда исключаются из пула — за неделю блюда не повторяются.
-    Если с исключением очередной день не сходится, он пересчитывается на полном
-    пуле (повтор блюда возможен, но меню остаётся сбалансированным).
+    поэтому любой день недели сбалансирован сам по себе. Блюда, уже стоявшие
+    в меню в другие дни, запрещаются через cfg["banned_dishes"] (w = 0),
+    поэтому меню не повторяется. Если с запретом день не сходится, окно
+    сужается: сначала запрещаем все блюда недели, потом только блюда двух
+    последних дней, потом предыдущего. Повтор возможен лишь в крайнем случае
+    и никогда не бывает подряд.
     """
     frames, logs, scales = [], [], []
-    used = set()
+    used_by_day = []
     sname_last = None
 
     for day in cfg["days"]:
-        pool = recipes[~recipes["name"].astype(str).isin(used)].reset_index(drop=True)
-        if len(pool) < 5:                      # блюда закончились — считаем на полном пуле
-            pool = recipes
-        model, sname, log, scale = solve_diet(foods, pool, cfg)
-        sname_last = sname
-        if model is None and len(pool) < len(recipes):
-            model, sname, log, scale = solve_diet(foods, recipes, cfg)
-            pool = recipes
-        logs.append((day, log))
-        if model is None:
+        all_used = set().union(*used_by_day) if used_by_day else set()
+        last_two = set().union(*used_by_day[-2:]) if used_by_day else set()
+        last_one = set(used_by_day[-1]) if used_by_day else set()
+
+        variants = []
+        for ban in (all_used, last_two, last_one):
+            if ban not in variants:
+                variants.append(ban)
+
+        chosen = None
+        for ban in variants:
+            cfg_day = dict(cfg, banned_dishes=sorted(ban))
+            model, sname, log, scale = solve_diet(foods, recipes, cfg_day)
+            sname_last = sname
+            logs.append((day, log))
+            if model is not None:
+                chosen = (model, scale)
+                break
+        if chosen is None:
             return None, sname_last, logs, scales
-        frame = plan_frame(foods, pool, model, cfg, day)
+
+        model, scale = chosen
+        frame = plan_frame(foods, recipes, model, cfg, day)
         frames.append(frame)
-        used.update(frame.loc[frame["Тип"] == "блюдо", "Позиция"].astype(str))
+        used_by_day.append(set(frame.loc[frame["Тип"] == "блюдо", "Позиция"].astype(str)))
         scales.append(scale)
 
     return pd.concat(frames, ignore_index=True), sname_last, logs, scales
@@ -777,6 +808,7 @@ def main():
         with st.expander("Ограничения модели"):
             min_meal = st.number_input("Мин. позиций в приёме", 1, 5, 2) # m[k] (минимум позиций в приеме...
             min_day = st.number_input("Мин. позиций за день", 3, 20, 8)  # m_day ...за день)
+            min_dish = st.number_input("Мин. блюд в день", 1, 3, 1)     # блюда из module 2 в меню
             item_share = st.slider("Макс. доля одной позиции в приёме, %", 30, 90, 60)
             plant_share = st.slider("Растительная часть приёма, мин. %", 0, 40, 15)
             prot_share = st.slider("Белковая часть приёма, мин. %", 0, 50, 25)
@@ -805,6 +837,7 @@ def main():
                        "carbs": float(tol_c)},
         "min_items_meal": int(min_meal), 
         "min_items_day": int(min_day),
+        "min_dishes_day": int(min_dish),
         "item_share": item_share / 100,        # ρ (максимум доли одной позиции в приеме)
         "plant_min_share": plant_share / 100,  # π (минимум растительной части приема)
         "plant_clusters": (1, 2),              # кластеры для π
