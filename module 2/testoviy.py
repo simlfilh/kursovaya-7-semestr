@@ -1,4 +1,4 @@
-# Структура репозитория:
+# Repository structure:
 #     app.py
 #     requirements.txt
 #     data/foods.csv
@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
-# Пути к файлам
+# File paths
 HERE = Path(__file__).resolve().parent
 
 
@@ -22,7 +22,7 @@ def _find(name, required=True):
         if c.exists():
             return c
     if required:
-        raise FileNotFoundError(f"нет файла {name} (положи в папку data рядом с app.py)")
+        raise FileNotFoundError(f"file {name} not found (put it in the data folder next to app.py)")
     return None
 
 
@@ -48,7 +48,7 @@ DETAILS_CSVS = _find_all("recipes_details*.csv")
 
 
 class DataError(Exception):
-    """Файл найден, но это не тот CSV (битая шапка, другой разделитель, LFS-указатель)."""
+    """File found but it is not the right CSV (broken header, wrong delimiter, LFS pointer)."""
 
 
 def read_table(path, usecols, name, min_rows=50):
@@ -59,27 +59,27 @@ def read_table(path, usecols, name, min_rows=50):
         with open(path, "r", encoding="utf-8", errors="replace") as f:
             first = f.readline()[:140]
         raise DataError(
-            f"**Файл `{name}` не похож на нужный.**\n\n"
-            f"- путь: `{path}`\n"
-            f"- размер: {size:.2f} МБ\n"
-            f"- не найдены колонки: `{', '.join(missing)}`\n"
-            f"- реальные колонки: `{', '.join(map(str, list(head.columns)[:8]))}`\n"
-            f"- первая строка: `{first}`\n\n"
-            f"Скорее всего файл повреждён (пересохранён в Excel), загружен как LFS-указатель "
-            f"или это другой файл. Замени его на `recipes_with_macros.csv` из папки `data`."
+            f"**File `{name}` does not look like the expected one.**\n\n"
+            f"- path: `{path}`\n"
+            f"- size: {size:.2f} MB\n"
+            f"- missing columns: `{', '.join(missing)}`\n"
+            f"- actual columns: `{', '.join(map(str, list(head.columns)[:8]))}`\n"
+            f"- first line: `{first}`\n\n"
+            f"Most likely the file is corrupted (re-saved in Excel), uploaded as an LFS pointer, "
+            f"or is a different file. Replace it with `recipes_with_macros.csv` from the `data` folder."
         )
     df = pd.read_csv(path, usecols=usecols, on_bad_lines="skip")
     if len(df) < min_rows:
         raise DataError(
-            f"**Файл `{name}` прочитался, но строк почти нет** ({len(df)}).\n\n"
-            f"- путь: `{path}`\n"
-            f"- размер: {size:.2f} МБ\n\n"
-            f"Вероятно, другой разделитель (`;` вместо `,`) или файл обрезан."
+            f"**File `{name}` was read but has almost no rows** ({len(df)}).\n\n"
+            f"- path: `{path}`\n"
+            f"- size: {size:.2f} MB\n\n"
+            f"Probably a different delimiter (`;` instead of `,`) or the file is truncated."
         )
     return df
 
 
-# Excel сохраняет числа с запятой - приводим такие колонки к float
+# Excel stores numbers with commas - convert such columns to float
 def _num(df, cols):
     for c in cols:
         if c in df.columns and not pd.api.types.is_numeric_dtype(df[c]):
@@ -89,15 +89,15 @@ def _num(df, cols):
     return df
 
 
-@st.cache_data(show_spinner="Загружаю описания рецептов…")
-# Описания, ингредиенты и шаги — читаются только при показе рецепта
+@st.cache_data(show_spinner="Loading recipe descriptions…")
+# Descriptions, ingredients and steps — read only when a recipe is shown
 def load_details(paths):
     if not paths:
         return pd.DataFrame()
     df = pd.concat([pd.read_csv(p) for p in paths], ignore_index=True)
     return df.drop_duplicates("recipe_title").set_index("recipe_title")
 
-# Колонки ingredients/directions хранятся как строковое представление списка
+# ingredients/directions columns are stored as a string representation of a list
 def _as_list(value):
     try:
         v = ast.literal_eval(value)
@@ -108,40 +108,40 @@ def _as_list(value):
 
 def show_recipe(details, name):
     if details.empty or name not in details.index:
-        st.info("Описание для этого блюда не загружено.")
+        st.info("No description loaded for this dish.")
         return
     rec = details.loc[name]
     sub = str(rec.get("subcategory", "") or "")
     kcal = float(rec.get("total_kcal", 0) or 0)
-    st.caption(f"{sub} · {kcal:.0f} ккал на всё блюдо")
+    st.caption(f"{sub} · {kcal:.0f} kcal total")
 
     desc = str(rec.get("description", "") or "").strip()
     if desc and desc.lower() != "nan":
         st.write(desc)
 
-    st.markdown("**Ингредиенты**")
+    st.markdown("**Ingredients**")
     for ing in _as_list(rec.get("ingredients", "")):
         st.markdown(f"- {ing}")
 
-    st.markdown("**Приготовление**")
+    st.markdown("**Directions**")
     for n, step in enumerate(_as_list(rec.get("directions", "")), 1):
         st.markdown(f"{n}. {step}")
 
-NUT = ["kcal", "protein", "fat", "carbs"] # список нутриентов
+NUT = ["kcal", "protein", "fat", "carbs"]  # list of nutrients
 CLUSTER_COL = "cluster_A"
-CLUSTER_NAMES = {0: "белковые", 
-                 1: "овощи/фрукты", 
-                 2: "крупы/хлеб",
-                 3: "жировые", 
-                 4: "смешанные/фастфуд"}
+CLUSTER_NAMES = {0: "protein",
+                 1: "vegetables/fruit",
+                 2: "grains/bread",
+                 3: "fats",
+                 4: "mixed/fast food"}
 
-SKIP_CAT = {"Restaurant Foods", 
-            "Fast Foods", 
-            "Sweets", 
-            "Snacks", 
+SKIP_CAT = {"Restaurant Foods",
+            "Fast Foods",
+            "Sweets",
+            "Snacks",
             "Baby Foods",
-            "American Indian/Alaska Native Foods", 
-            "Spices and Herbs", 
+            "American Indian/Alaska Native Foods",
+            "Spices and Herbs",
             "Beverages"}
 
 DESSERT = r"cake|pie|cookie|doughnut|sundae|ice cream|candy"
@@ -158,18 +158,18 @@ GOOD_DISH = (r"beef|chicken|pork|lamb|turkey|fish|seafood|shrimp|main dish|dinne
              r"hummus|falafel|gyros|curry|stir|roast|corned|meatball|meatloaf|empanada|"
              r"dumpling|lasagna|quinoa|appetizer|snack")
 
-CAPS = {"Fats and Oils": (5, 30), 
+CAPS = {"Fats and Oils": (5, 30),
         "Vegetables and Vegetable Products": (50, 400),
         "Fruits and Fruit Juices": (50, 400),
-        "Cereal Grains and Pasta": (30, 200), 
+        "Cereal Grains and Pasta": (30, 200),
         "Baked Products": (30, 200),
-        "Breakfast Cereals": (30, 150), 
+        "Breakfast Cereals": (30, 150),
         "Nut and Seed Products": (10, 60),
-        "Legumes and Legume Products": (30, 250), 
+        "Legumes and Legume Products": (30, 250),
         "Dairy and Egg Products": (30, 300),
-        "Finfish and Shellfish Products": (40, 250), 
+        "Finfish and Shellfish Products": (40, 250),
         "Poultry Products": (40, 250),
-        "Beef Products": (40, 250), 
+        "Beef Products": (40, 250),
         "Pork Products": (40, 250),
         "Lamb, Veal, and Game Products": (40, 250),
         "Sausages and Luncheon Meats": (20, 120),
@@ -177,30 +177,30 @@ CAPS = {"Fats and Oils": (5, 30),
         "Meals, Entrees, and Side Dishes": (80, 400)}
 DEFAULT_CAP = (30, 300)
 
-WEEK = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]
+WEEK = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
 
-# АЛЛЕРГЕНЫ
+# ALLERGENS
 ALLERGENS = {
-    "Молоко и лактоза": r"milk|cheese|butter|buttermilk|cream|yogurt|yoghurt|dairy|"
+    "Milk and lactose": r"milk|cheese|butter|buttermilk|cream|yogurt|yoghurt|dairy|"
                         r"whey|curd|kefir|ghee|casein|lactose|mozzarella|parmesan|cheddar",
-    "Глютен и пшеница": r"wheat|flour|bread|pasta|noodle|barley|rye|couscous|semolina|"
+    "Gluten and wheat": r"wheat|flour|bread|pasta|noodle|barley|rye|couscous|semolina|"
                         r"bulgur|cracker|biscuit|pretzel|bagel|bun|cake|pancake|waffle|"
                         r"dough|tortilla|stuffing|breadcrumb",
-    "Яйца": r"\begg\b|eggs|mayonnaise|omelet|omelette|meringue|frittata|quiche",
-    "Орехи": r"\bnut\b|nuts|almond|cashew|walnut|pecan|pistachio|hazelnut|peanut|"
-             r"macadamia|praline|marzipan",
-    "Рыба": r"fish|salmon|tuna|cod|trout|tilapia|halibut|sardine|anchov|mackerel|"
+    "Eggs": r"\begg\b|eggs|mayonnaise|omelet|omelette|meringue|frittata|quiche",
+    "Nuts": r"\bnut\b|nuts|almond|cashew|walnut|pecan|pistachio|hazelnut|peanut|"
+            r"macadamia|praline|marzipan",
+    "Fish": r"fish|salmon|tuna|cod|trout|tilapia|halibut|sardine|anchov|mackerel|"
             r"pollock|herring|\bbass\b|catfish|haddock",
-    "Морепродукты": r"shrimp|prawn|crab|lobster|shellfish|scallop|mussel|clam|oyster|"
-                    r"squid|octopus|crawfish",
-    "Соя": r"soy|soya|tofu|edamame|tempeh|miso|soybean",
-    "Кунжут": r"sesame|tahini",
-    "Горчица": r"mustard",
-    "Сельдерей": r"celery",
+    "Seafood": r"shrimp|prawn|crab|lobster|shellfish|scallop|mussel|clam|oyster|"
+               r"squid|octopus|crawfish",
+    "Soy": r"soy|soya|tofu|edamame|tempeh|miso|soybean",
+    "Sesame": r"sesame|tahini",
+    "Mustard": r"mustard",
+    "Celery": r"celery",
 }
 
-# Регулярное выражение по выбранным аллергенам и произвольным словам.
+# Regex over selected allergens and custom words.
 def allergen_pattern(allergens=(), custom=()):
     parts = [ALLERGENS[a] for a in allergens if a in ALLERGENS]
     for word in custom:
@@ -209,15 +209,15 @@ def allergen_pattern(allergens=(), custom=()):
             parts.append(r"\b" + re.escape(w) + r"\b")
     return "|".join(parts) if parts else None
 
-# True там, где в тексте встречается аллерген.
+# True where the text contains an allergen.
 def hits(series, pattern):
     if not pattern:
         return pd.Series(False, index=series.index)
     return series.astype(str).str.contains(pattern, case=False, na=False, regex=True)
 
 
-@st.cache_data(show_spinner="Проверяю аллергены в составе блюд…")
-# Названия блюд, у которых аллерген есть в названии или в списке ингредиентов.
+@st.cache_data(show_spinner="Checking allergens in dish ingredients…")
+# Dish titles where the allergen appears in the title or ingredient list.
 def banned_titles(paths=(), pattern=None):
     if not pattern or not paths:
         return ()
@@ -232,9 +232,9 @@ def banned_titles(paths=(), pattern=None):
     return tuple(sorted(bad))
 
 
-# 1. ДАННЫЕ: ПУЛ КАНДИДАТОВ
+# 1. DATA: CANDIDATE POOL
 
-# 7 признаков варианта A: log(граммы) + доли калорий из БЖУ.
+# 7 features of option A: log(grams) + shares of calories from protein/fat/carbs.
 def _feat7(g, params=None):
     logs = np.log1p(g[NUT].clip(lower=0).values)
     sh = g[["protein", "fat", "carbs"]].clip(lower=0).values * np.array([4.0, 9.0, 4.0])
@@ -251,7 +251,7 @@ def _feat7(g, params=None):
     med, iqr, mu, sd = params
     return np.hstack([(logs - med) / iqr, (sh - mu) / sd]), params
 
-# n самых типичных позиций кластера, по возможности из разных категорий.
+# n most typical items of a cluster, preferably from different categories.
 def _pick(sub, Z, n, per_cat=3):
     d = np.linalg.norm(Z - Z.mean(axis=0), axis=1)
     out = []
@@ -269,9 +269,9 @@ def _pick(sub, Z, n, per_cat=3):
 
 
 @st.cache_data(show_spinner=False)
-# Продукты (module 1, cluster_A) + блюда (module 2) → таблицы кандидатов.
-def build_pool(n_food=14, n_dish=10, allergens=(), custom=()): # число продуктов (n_food=14), блюд (n_dish=10) из кластера
-    # allergens/custom — выбранные аллергены: совпавшие позиции не попадают в пул
+# Foods (module 1, cluster_A) + dishes (module 2) → candidate tables.
+def build_pool(n_food=14, n_dish=10, allergens=(), custom=()):  # number of foods (n_food=14), dishes (n_dish=10) per cluster
+    # allergens/custom — selected allergens: matching items do not enter the pool
     pat = allergen_pattern(allergens, custom)
 
     fo = read_table(FOODS_CSV, ["fdc_id", "name", "category", "kcal", "protein", "fat", "carbs"], "foods.csv")
@@ -283,15 +283,15 @@ def build_pool(n_food=14, n_dish=10, allergens=(), custom=()): # число пр
     fo = fo.merge(cl, on="fdc_id", how="inner")
     fo[CLUSTER_COL] = fo[CLUSTER_COL].astype(int)
 
-    bad = (fo["name"].str.contains("Alcoholic|" + DESSERT + "|" + BAD_WORDS,case=False, na=False)
-           | (fo["kcal"] <= 0) 
+    bad = (fo["name"].str.contains("Alcoholic|" + DESSERT + "|" + BAD_WORDS, case=False, na=False)
+           | (fo["kcal"] <= 0)
            | fo["category"].isin(SKIP_CAT)
            | (fo[NUT[1:]].sum(axis=1) <= 0))
     fo = fo[~bad].copy()
-    fo = fo[~hits(fo["name"], pat)].copy()          # аллергены в названии продукта
+    fo = fo[~hits(fo["name"], pat)].copy()          # allergens in the food name
     if fo.empty:
-        raise DataError("После фильтра по аллергенам не осталось ни одного продукта. "
-                        "Снимите часть запретов.")
+        raise DataError("No food remained after the allergen filter. "
+                        "Remove some of the exclusions.")
 
     key = (fo["kcal"].fillna(0).map("{:.1f}".format) + "|"
            + fo["protein"].fillna(0).map("{:.1f}".format) + "|"
@@ -318,12 +318,12 @@ def build_pool(n_food=14, n_dish=10, allergens=(), custom=()): # число пр
             & rc["category"].str.contains(GOOD_DISH, case=False, na=False)
             & ~rc["recipe_title"].str.contains(ALCO + "|" + BAD_WORDS + "|" + DESSERT,
                                                case=False, na=False)]
-    # аллергены: по названию блюда и по составу (ingredients из recipes_details*.csv)
+    # allergens: by dish title and by ingredients (ingredients from recipes_details*.csv)
     ban = set(banned_titles(tuple(str(p) for p in DETAILS_CSVS), pat))
     rc = rc[~hits(rc["recipe_title"], pat) & ~rc["recipe_title"].astype(str).isin(ban)].copy()
     if rc.empty:
-        raise DataError("После фильтра по аллергенам не осталось ни одного блюда. "
-                        "Снимите часть запретов.")
+        raise DataError("No dish remained after the allergen filter. "
+                        "Remove some of the exclusions.")
 
     rc = (rc.assign(_l=rc["recipe_title"].str.len()).sort_values("_l")
             .drop_duplicates(subset=["protein_per_100g", "fat_per_100g", "carbs_per_100g"])
@@ -360,127 +360,127 @@ def build_pool(n_food=14, n_dish=10, allergens=(), custom=()): # число пр
         "breakfast|brunch", case=False, na=False)
     return foods, recipes
 
-# В реализации параметры задачи хранятся в словаре cfg и передаются в функцию build_model, 
-# где становятся параметрами модели Pyomo: m.food_nutr, m.recipe_nutr, m.food_min, m.food_max. 
-# Целевая функция записана в m.obj, ограничения — в объектах m.nutr_lo/…/m.junk.
+# In this implementation the problem parameters are stored in the cfg dict and passed to build_model,
+# where they become Pyomo model params: m.food_nutr, m.recipe_nutr, m.food_min, m.food_max.
+# The objective is in m.obj, constraints are in m.nutr_lo/…/m.junk.
 
-# 2. МОДЕЛЬ MILP
-def build_model(foods, recipes, cfg, tol_scale=1.0): # tol_scale=1.0 - коэффициент расширения коридора σ
+# 2. MILP MODEL
+def build_model(foods, recipes, cfg, tol_scale=1.0):  # tol_scale=1.0 - corridor expansion factor σ
     import pyomo.environ as pyo
 
-    # tol для калорий вычисляется как процент от нормы, а для макронутриентов задаётся в граммах напрямую, 
-    # поэтому Δ[kcal] и Δ[protein] имеют разную природу, хотя в модели используются одинаково.
-    meals, targets, tol = cfg["meals"], cfg["targets"], cfg["tolerances"] # ..., T[n] (целевая норма нутриента), Δ[n] (допустимое отклонение)
-    shares = cfg["meal_shares"] # s[k] (доля приема пищи по калориям)
+    # tol for calories is computed as a percentage of the target, while for macros it is set in grams directly,
+    # so Δ[kcal] and Δ[protein] have a different nature even though the model uses them the same way.
+    meals, targets, tol = cfg["meals"], cfg["targets"], cfg["tolerances"]  # ..., T[n] (target nutrient value), Δ[n] (allowed deviation)
+    shares = cfg["meal_shares"]  # s[k] (meal share of calories)
     m = pyo.ConcreteModel()
 
-    # 1.2. Множества и индексы
-    m.FOODS = pyo.Set(initialize=foods.index.tolist())                                           # I (продукты)
-    m.RECIPES = pyo.Set(initialize=recipes.index.tolist())                                       # J (готовые блюда)
-    m.MEALS = pyo.Set(initialize=meals)                                                          # K (приемы пищи)
+    # 1.2. Sets and indices
+    m.FOODS = pyo.Set(initialize=foods.index.tolist())                                           # I (foods)
+    m.RECIPES = pyo.Set(initialize=recipes.index.tolist())                                       # J (ready dishes)
+    m.MEALS = pyo.Set(initialize=meals)                                                          # K (meals)
     m.CLUSTERS = pyo.Set(initialize=sorted({int(x) for x in
-                                            list(foods["cluster"]) + list(recipes["cluster"])})) # C (кластеры продуктов)
-    m.NUTRIENTS = pyo.Set(initialize=NUT)                                                        # N (нутриенты: КБЖУ)
+                                            list(foods["cluster"]) + list(recipes["cluster"])}))  # C (food clusters)
+    m.NUTRIENTS = pyo.Set(initialize=NUT)                                                        # N (nutrients: kcal/protein/fat/carbs)
 
     m.food_nutr = pyo.Param(m.FOODS, m.NUTRIENTS, initialize={
-        (i, n): float(foods.at[i, n]) for i in m.FOODS for n in m.NUTRIENTS})                     # a[i, n] (нутриент n в 100 г продукта i)
-    m.food_min = pyo.Param(m.FOODS, initialize={i: float(foods.at[i, "min_g"]) for i in m.FOODS}) # l[i] (минимальная масса продукта)
-    m.food_max = pyo.Param(m.FOODS, initialize={i: float(foods.at[i, "max_g"]) for i in m.FOODS}) # u[i] (максимальная масса продукта)
+        (i, n): float(foods.at[i, n]) for i in m.FOODS for n in m.NUTRIENTS})                     # a[i, n] (nutrient n per 100 g of food i)
+    m.food_min = pyo.Param(m.FOODS, initialize={i: float(foods.at[i, "min_g"]) for i in m.FOODS})  # l[i] (minimum food weight)
+    m.food_max = pyo.Param(m.FOODS, initialize={i: float(foods.at[i, "max_g"]) for i in m.FOODS})  # u[i] (maximum food weight)
 
-    # m.recipe_nutr — это не на 100 г, а на одну порцию: значения из recipes уже умножены на portion_g / 100, 
-    # тогда как m.food_nutr — на 100 г. Поэтому в ограничениях граммы продуктов делятся на 100, 
-    # а порции блюд — нет.
+    # m.recipe_nutr is per serving, not per 100 g: values from recipes are already multiplied by portion_g / 100,
+    # while m.food_nutr is per 100 g. That is why food grams are divided by 100 in the constraints,
+    # but dish servings are not.
     m.recipe_nutr = pyo.Param(m.RECIPES, m.NUTRIENTS, initialize={
         (j, n): float(recipes.at[j, n]) * cfg["portion_g"] / 100.0
-        for j in m.RECIPES for n in m.NUTRIENTS})                                                  # b[j, n] (нутриент n в одной порции блюда j)
+        for j in m.RECIPES for n in m.NUTRIENTS})                                                  # b[j, n] (nutrient n in one serving of dish j)
     m.recipe_compat = pyo.Param(m.RECIPES, m.MEALS, initialize={
-        (j, k): int(recipes.at[j, "is_breakfast"] if k == "Завтрак"
+        (j, k): int(recipes.at[j, "is_breakfast"] if k == "Breakfast"
                     else not recipes.at[j, "is_breakfast"])
         for j in m.RECIPES for k in m.MEALS})
 
-    # 1.4. Переменные (ЧТО НАЙДЕТ РЕШАТЕЛЬ ПО ИТОГУ)
-    # сколько граммов продукта i съесть в приём k
-    m.x = pyo.Var(m.FOODS, m.MEALS, domain=pyo.NonNegativeReals)    # (граммы) x[i, k]
-    # выбран ли продукт i в приём k
+    # 1.4. Variables (WHAT THE SOLVER WILL FIND)
+    # grams of food i to eat at meal k
+    m.x = pyo.Var(m.FOODS, m.MEALS, domain=pyo.NonNegativeReals)    # (grams) x[i, k]
+    # whether food i is selected at meal k
     m.z = pyo.Var(m.FOODS, m.MEALS, domain=pyo.Binary)              # z[i, k]
 
-    # сколько порций блюда j съесть в приём k
-    m.y = pyo.Var(m.RECIPES, m.MEALS, domain=pyo.NonNegativeReals)  # (порции) y[j, k]
-    # выбрано ли блюдо j в приём k
+    # servings of dish j to eat at meal k
+    m.y = pyo.Var(m.RECIPES, m.MEALS, domain=pyo.NonNegativeReals)  # (servings) y[j, k]
+    # whether dish j is selected at meal k
     m.w = pyo.Var(m.RECIPES, m.MEALS, domain=pyo.Binary)            # w[j, k]
 
-    # отклонение фактического количества нутриента от нормы
+    # deviation of the actual nutrient amount from the target
     m.dev = pyo.Var(m.NUTRIENTS, domain=pyo.NonNegativeReals)       # dev[n]
 
     y_min, y_max = cfg["y_min"], cfg["y_max"]
 
-    # Зачем нужны пары «непрерывная + бинарная»: нам нужно, чтобы граммы были либо нулём, либо в разумном диапазоне. 
-    # Без z модель положила бы по 0,3 г каждого из 70 продуктов — формально ограничения выполнены, но меню бессмысленное. 
-    # Конструкция l·z ≤ x ≤ u·z называется semi-continuous variable: 
-    # при z = 0 переменная жёстко равна нулю, 
-    # при z = 1 — лежит в допустимом диапазоне. 
-    # Это и есть причина, по которой задача целочисленная.
+    # Why we need "continuous + binary" pairs: we want grams to be either zero or in a reasonable range.
+    # Without z the model would put 0.3 g of each of 70 foods — formally the constraints are satisfied, but the menu is meaningless.
+    # The construction l·z ≤ x ≤ u·z is called a semi-continuous variable:
+    # at z = 0 the variable is forced to zero,
+    # at z = 1 it lies in the allowed range.
+    # This is exactly the reason the problem is integer.
 
-    # 1.5. Ограничения (№)
+    # 1.5. Constraints (№)
 
-    # (1), (2) - Одновременно задают минимальную порцию (не 3 г масла) 
-    # и максимальную (не 500 г мяса), а также обнуляют переменную, 
-    # если позиция не выбрана.
+    # (1), (2) - Together they set the minimum portion (not 3 g of butter)
+    # and the maximum one (not 500 g of meat), and also zero the variable
+    # if the item is not selected.
 
-    # (3), (4) - Один и тот же продукт нельзя «добрать» в двух приёмах 
-    # пищи сверх дневного максимума; блюдо не может повториться в двух приёмах.
+    # (3), (4) - The same food cannot be "topped up" in two meals
+    # beyond the daily maximum; a dish cannot repeat in two meals.
 
-    # Связка "выбрано - значит в диапазоне" (1)
+    # "Selected means within range" link (1)
     m.food_ub = pyo.Constraint(
-        m.FOODS, m.MEALS, rule=lambda m, i, k: m.x[i, k] <= m.food_max[i] * m.z[i, k]) # l[i] * z ≤ x ≤ u[i] * z
+        m.FOODS, m.MEALS, rule=lambda m, i, k: m.x[i, k] <= m.food_max[i] * m.z[i, k])  # l[i] * z ≤ x ≤ u[i] * z
     m.food_lb = pyo.Constraint(
-        m.FOODS, m.MEALS, rule=lambda m, i, k: m.x[i, k] >= m.food_min[i] * m.z[i, k]) # l[i] * z ≤ x ≤ u[i] * z
-    
-    # Не больше максимальной порции за день (3)
+        m.FOODS, m.MEALS, rule=lambda m, i, k: m.x[i, k] >= m.food_min[i] * m.z[i, k])  # l[i] * z ≤ x ≤ u[i] * z
+
+    # No more than the maximum portion per day (3)
     m.food_day = pyo.Constraint(
-        m.FOODS, rule=lambda m, i: sum(m.x[i, k] for k in m.MEALS) <= m.food_max[i]) # Σ_k x ≤ u[i] 
-    
-    # Связка "выбрано - значит в диапазоне" (2)
+        m.FOODS, rule=lambda m, i: sum(m.x[i, k] for k in m.MEALS) <= m.food_max[i])  # Σ_k x ≤ u[i]
+
+    # "Selected means within range" link (2)
     m.dish_ub = pyo.Constraint(
-        m.RECIPES, m.MEALS, rule=lambda m, j, k: m.y[j, k] <= y_max * m.w[j, k]) # y_min·w ≤ y ≤ y_max·w
+        m.RECIPES, m.MEALS, rule=lambda m, j, k: m.y[j, k] <= y_max * m.w[j, k])  # y_min·w ≤ y ≤ y_max·w
     m.dish_lb = pyo.Constraint(
-        m.RECIPES, m.MEALS, rule=lambda m, j, k: m.y[j, k] >= y_min * m.w[j, k]) # y_min·w ≤ y ≤ y_max·w
-    
-    # Не больше максимальной порции за день (4)
+        m.RECIPES, m.MEALS, rule=lambda m, j, k: m.y[j, k] >= y_min * m.w[j, k])  # y_min·w ≤ y ≤ y_max·w
+
+    # No more than the maximum portion per day (4)
     m.dish_day = pyo.Constraint(
-        m.RECIPES, rule=lambda m, j: sum(m.y[j, k] for k in m.MEALS) <= y_max) # Σ_k y ≤ y_max
+        m.RECIPES, rule=lambda m, j: sum(m.y[j, k] for k in m.MEALS) <= y_max)  # Σ_k y ≤ y_max
 
-    
-    # Совместимость блюда с приёмом пищи (5)
-    # compat — бинарный параметр: 1, если блюдо подходит к приёму, иначе 0. 
-    # Завтрак допускает только «завтрачные» блюда (по названию и категории), 
-    # обед и ужин — только «незавтрачные». 
-    # Так из модели исчезают супы на завтрак и панкейки на ужин.
+
+    # Dish compatibility with a meal (5)
+    # compat is a binary param: 1 if the dish fits the meal, otherwise 0.
+    # Breakfast allows only "breakfast" dishes (by name and category),
+    # lunch and dinner — only "non-breakfast" ones.
+    # This removes soups for breakfast and pancakes for dinner from the model.
     m.dish_compat = pyo.Constraint(
-        m.RECIPES, m.MEALS, rule=lambda m, j, k: m.y[j, k] <= y_max * m.recipe_compat[j, k]) # y[j, k] ≤ y_max · compat[j, k]
+        m.RECIPES, m.MEALS, rule=lambda m, j, k: m.y[j, k] <= y_max * m.recipe_compat[j, k])  # y[j, k] ≤ y_max · compat[j, k]
 
-    # Блюдо не может стоять в двух приёмах одного дня (иначе 0.5 + 0.5 порции
-    # выглядят как повтор блюда в меню)
+    # A dish cannot appear in two meals of the same day (otherwise 0.5 + 0.5 servings
+    # look like a repeat of the dish in the menu)
     m.dish_once = pyo.Constraint(
         m.RECIPES, rule=lambda m, j: sum(m.w[j, k] for k in m.MEALS) <= 1)
 
-    # Блюда, уже использованные в другие дни недели: w[j, k] = 0
+    # Dishes already used on other days of the week: w[j, k] = 0
     banned_names = set(cfg.get("banned_dishes") or ())
     banned_j = [j for j in m.RECIPES if str(recipes.at[j, "name"]) in banned_names]
     if banned_j:
         m.dish_ban = pyo.Constraint(
             banned_j, m.MEALS, rule=lambda m, j, k: m.w[j, k] == 0)
 
-    # Минимум блюд в дневном меню
+    # Minimum dishes in the daily menu
     if cfg.get("min_dishes_day", 0) > 0:
         m.dish_min_day = pyo.Constraint(
             rule=lambda m: sum(m.w[j, k] for j in m.RECIPES for k in m.MEALS)
             >= cfg["min_dishes_day"])
 
-    # Коридор по нутриентам (жёсткое требование) (6)
+    # Nutrient corridor (hard requirement) (6)
     # T[n] − Δ[n]·σ ≤ Σ_i a[i,n]·x[i,k]/100 + Σ_j b[j,n]·y[j,k] ≤ T[n] + Δ[n]·σ
     def total(m, n):
-               # Σ_i a[i,n]·x[i,k]/100 и  Σ_j b[j,n]·y[j,k]
+               # Σ_i a[i,n]·x[i,k]/100 and Σ_j b[j,n]·y[j,k]
         return sum(m.food_nutr[i, n] * m.x[i, k] / 100.0 for i in m.FOODS for k in m.MEALS) + \
                sum(m.recipe_nutr[j, n] * m.y[j, k] for j in m.RECIPES for k in m.MEALS)
 
@@ -492,34 +492,34 @@ def build_model(foods, recipes, cfg, tol_scale=1.0): # tol_scale=1.0 - коэф�
         m.nutr_hi = pyo.Constraint(
             m.NUTRIENTS, rule=lambda m, n: total(m, n) <= targets[n] + tol[n] * tol_scale)
 
-    # Отклонение от нормы (мягкое требование) (7)
-    # Это линеаризация модуля. 
-    # Мы не можем записать dev[n] = |факт − T[n]| — модуль нелинейный. 
-    # Но две линейные неравенства дают dev[n] ≥ |факт − T[n]|, 
-    # а поскольку dev стоит в цели с положительным весом и минимизируется, 
-    # решатель всегда «прижмёт» его к точному значению модуля. 
-    # Так работает стандартный приём: абсолютная величина в цели заменяется двумя неравенствами.
-    m.dev_pos = pyo.Constraint(m.NUTRIENTS, rule=lambda m, n: total(m, n) - targets[n] <= m.dev[n]) # dev[n] ≥ Σ ... − T[n]
-    m.dev_neg = pyo.Constraint(m.NUTRIENTS, rule=lambda m, n: targets[n] - total(m, n) <= m.dev[n]) # dev[n] ≥ T[n] − Σ ...
+    # Deviation from the target (soft requirement) (7)
+    # This is a linearization of the absolute value.
+    # We cannot write dev[n] = |actual − T[n]| — the absolute value is nonlinear.
+    # But two linear inequalities give dev[n] ≥ |actual − T[n]|,
+    # and since dev appears in the objective with a positive weight and is minimized,
+    # the solver always "presses" it to the exact absolute value.
+    # This is the standard trick: the absolute value in the objective is replaced by two inequalities.
+    m.dev_pos = pyo.Constraint(m.NUTRIENTS, rule=lambda m, n: total(m, n) - targets[n] <= m.dev[n])  # dev[n] ≥ Σ ... − T[n]
+    m.dev_neg = pyo.Constraint(m.NUTRIENTS, rule=lambda m, n: targets[n] - total(m, n) <= m.dev[n])  # dev[n] ≥ T[n] − Σ ...
 
     def meal_kcal(m, k):
         return sum(m.food_nutr[i, "kcal"] * m.x[i, k] / 100.0 for i in m.FOODS) + \
                sum(m.recipe_nutr[j, "kcal"] * m.y[j, k] for j in m.RECIPES)
 
-    # Энергетическая структура приёма (8)
-    # Завтрак не может быть на 800 ккал при норме 475 — иначе модель «свалит» всё в один приём.
-    # T_kcal·s[k]·(1−γ) ≤ калории приёма k ≤ T_kcal·s[k]·(1+γ)
+    # Meal energy structure (8)
+    # Breakfast cannot be 800 kcal when the target is 475 — otherwise the model would dump everything into one meal.
+    # T_kcal·s[k]·(1−γ) ≤ calories of meal k ≤ T_kcal·s[k]·(1+γ)
     m.meal_lo = pyo.Constraint(
         m.MEALS, rule=lambda m, k: meal_kcal(m, k)
-        >= targets["kcal"] * shares[k] * (1 - cfg["meal_tol"])) # T_kcal·s[k]·(1−γ) ≤ калории приёма k
+        >= targets["kcal"] * shares[k] * (1 - cfg["meal_tol"]))  # T_kcal·s[k]·(1−γ) ≤ calories of meal k
     m.meal_hi = pyo.Constraint(
         m.MEALS, rule=lambda m, k: meal_kcal(m, k)
-        <= targets["kcal"] * shares[k] * (1 + cfg["meal_tol"])) # калории приёма k ≤ T_kcal·s[k]·(1+γ)
+        <= targets["kcal"] * shares[k] * (1 + cfg["meal_tol"]))  # calories of meal k ≤ T_kcal·s[k]·(1+γ)
 
-    # Ограничение на размер одной позиции (9)
-    # Одно блюдо не может занять больше 60 % калорий приёма. 
-    # Без этого модель любит ставить один жирный продукт и добирать остальное зеленью.
-    # калории позиции ≤ ρ · T_kcal · s[k]
+    # Limit on the size of a single item (9)
+    # A single dish cannot take more than 60 % of a meal's calories.
+    # Without this the model likes to put one fatty product and fill the rest with greens.
+    # item calories ≤ ρ · T_kcal · s[k]
     m.item_cap_food = pyo.Constraint(
         m.FOODS, m.MEALS, rule=lambda m, i, k: m.food_nutr[i, "kcal"] * m.x[i, k] / 100.0
         <= cfg["item_share"] * targets["kcal"] * shares[k])
@@ -527,15 +527,15 @@ def build_model(foods, recipes, cfg, tol_scale=1.0): # tol_scale=1.0 - коэф�
         m.RECIPES, m.MEALS, rule=lambda m, j, k: m.recipe_nutr[j, "kcal"] * m.y[j, k]
         <= cfg["item_share"] * targets["kcal"] * shares[k])
 
-    # Минимум позиций (разнообразие) (10)
-    # Не менее 2 позиций в приёме и 8 за день. 
-    # 3Именно это ограничение делает меню «меню», а не «три продукта на день».
+    # Minimum items (variety) (10)
+    # At least 2 items per meal and 8 per day.
+    # This constraint is what makes a menu a "menu" rather than "three foods a day".
     m.min_per_meal = pyo.Constraint(
         m.MEALS, rule=lambda m, k: sum(m.z[i, k] for i in m.FOODS)
-        + sum(m.w[j, k] for j in m.RECIPES) >= cfg["min_items_meal"]) # Σ_i z[i,k] + Σ_j w[j,k] ≥ m[k] (в каждом приёме)
+        + sum(m.w[j, k] for j in m.RECIPES) >= cfg["min_items_meal"])  # Σ_i z[i,k] + Σ_j w[j,k] ≥ m[k] (in each meal)
     m.min_per_day = pyo.Constraint(
         rule=lambda m: sum(m.z[i, k] for i in m.FOODS for k in m.MEALS)
-        + sum(m.w[j, k] for j in m.RECIPES for k in m.MEALS) >= cfg["min_items_day"]) # ΣΣ ... ≥ m_day (за день)
+        + sum(m.w[j, k] for j in m.RECIPES for k in m.MEALS) >= cfg["min_items_day"])  # ΣΣ ... ≥ m_day (per day)
 
     def cluster_kcal(m, k, clusters):
         return (sum(m.food_nutr[i, "kcal"] * m.x[i, k] / 100.0
@@ -543,29 +543,29 @@ def build_model(foods, recipes, cfg, tol_scale=1.0): # tol_scale=1.0 - коэф�
                 + sum(m.recipe_nutr[j, "kcal"] * m.y[j, k]
                       for j in m.RECIPES if int(recipes.at[j, "cluster"]) in clusters))
 
-    # Структура тарелки (11)
-    # Σ_{c∈{1,2}} — сумма калорий только по продуктам кластеров «овощи/фрукты» и «крупы/хлеб»; 
-    # Σ_{c∈{0,3}} — по «белковым» и «жировым». 
-    # Это формализация принципа здоровой тарелки: 
-    # в каждом приёме не менее 15 % калорий из растительной части 
-    # и не менее 25 % из белково-жировой.
+    # Plate structure (11)
+    # Σ_{c∈{1,2}} — sum of calories only from foods of the "vegetables/fruit" and "grains/bread" clusters;
+    # Σ_{c∈{0,3}} — from "protein" and "fat" ones.
+    # This formalizes the healthy plate principle:
+    # in each meal at least 15 % of calories from the plant part
+    # and at least 25 % from the protein-fat part.
     m.plate_plant = pyo.Constraint(
         m.MEALS, rule=lambda m, k: cluster_kcal(m, k, cfg["plant_clusters"])
-        >= cfg["plant_min_share"] * targets["kcal"] * shares[k]) # Σ_{c∈{1,2}} калории ≥ π · T_kcal · s[k] (овощи и фрукты)
+        >= cfg["plant_min_share"] * targets["kcal"] * shares[k])  # Σ_{c∈{1,2}} calories ≥ π · T_kcal · s[k] (vegetables and fruit)
     m.plate_prot = pyo.Constraint(
         m.MEALS, rule=lambda m, k: cluster_kcal(m, k, cfg["protein_clusters"])
-        >= cfg["protein_min_share"] * targets["kcal"] * shares[k]) # Σ_{c∈{0,3}} калории ≥ β · T_kcal · s[k] (белковые и жировые)
+        >= cfg["protein_min_share"] * targets["kcal"] * shares[k])  # Σ_{c∈{0,3}} calories ≥ β · T_kcal · s[k] (protein and fat)
 
     def in_cluster(m, c):
         fi = [i for i in m.FOODS if int(foods.at[i, "cluster"]) == c]
         rj = [j for j in m.RECIPES if int(recipes.at[j, "cluster"]) == c]
         return fi, rj
 
-    # Разнообразие по кластерам (12-13)
-    # 1 ≤ Σ_{c} (z + w) ≤ 5 для c ∈ {0,1,2,3}
-    # Σ_{c=4} калории ≤ 0,15 · T_kcal
-    # Каждый из четырёх «полезных» кластеров должен встретиться в дневном рационе хотя бы раз и не более пяти раз. 
-    # Кластер 4 («смешанные/фастфуд») ограничен 15 % дневных калорий — это и есть механизм «продукты с меткой ограничение».
+    # Variety across clusters (12-13)
+    # 1 ≤ Σ_{c} (z + w) ≤ 5 for c ∈ {0,1,2,3}
+    # Σ_{c=4} calories ≤ 0.15 · T_kcal
+    # Each of the four "useful" clusters must appear in the daily diet at least once and at most five times.
+    # Cluster 4 ("mixed/fast food") is capped at 15 % of daily calories — this is the "restricted items" mechanism.
     # (12)
     def div_lo(m, c):
         if c not in cfg["clusters_required"]:
@@ -584,27 +584,27 @@ def build_model(foods, recipes, cfg, tol_scale=1.0): # tol_scale=1.0 - коэф�
 
     junk_f = [i for i in m.FOODS if int(foods.at[i, "cluster"]) == cfg["junk_cluster"]]
     junk_r = [j for j in m.RECIPES if int(recipes.at[j, "cluster"]) == cfg["junk_cluster"]]
-    
-    # доля "смешанных"
+
+    # share of "mixed"
     m.junk = pyo.Constraint(
         rule=lambda m: sum(m.food_nutr[i, "kcal"] * m.x[i, k] / 100.0
                            for i in junk_f for k in m.MEALS)
         + sum(m.recipe_nutr[j, "kcal"] * m.y[j, k] for j in junk_r for k in m.MEALS)
         <= cfg["junk_share"] * targets["kcal"])
 
-    # Целевая функция
+    # Objective function
     # min  Σ_n w[n] · dev[n]/T[n]  +  λ · (Σ z + Σ w) ((1) + (2))
-    # (1) Взвешенное относительное отклонение. 
-    # Деление на T[n] приводит все нутриенты к безразмерной шкале: 
-    # 10 г белка и 10 ккал — совершенно разные величины, 
-    # без нормировки граммы «перевесили» бы калории в сотни раз. 
-    # Веса w = (1; 5; 3; 2) задают приоритеты: 
-    # белку отклонение прощается в 5 раз дороже, чем калориям, жирам — в 3 раза, углеводам — в 2 раза. 
-    # Это содержательное предпочтение: недобор белка хуже перебора калорий.
-    # (2) Штраф за количество позиций. 
-    # λ = 0,01 мал по сравнению с отклонениями: 
-    # он работает как «тай-брейкер» — при равном отклонении выбирает меню из меньшего числа позиций. 
-    # Без него решатель безразличен к тому, 8 позиций в меню или 20.
+    # (1) Weighted relative deviation.
+    # Dividing by T[n] puts all nutrients on a dimensionless scale:
+    # 10 g of protein and 10 kcal are completely different magnitudes,
+    # without normalization grams would "outweigh" calories hundreds of times.
+    # Weights w = (1; 5; 3; 2) set priorities:
+    # a deviation in protein is 5 times more expensive than in calories, in fat — 3 times, in carbs — 2 times.
+    # This is a substantive preference: a protein shortfall is worse than excess calories.
+    # (2) Penalty for the number of items.
+    # λ = 0.01 is small compared to deviations:
+    # it works as a tie-breaker — with equal deviation it chooses a menu with fewer items.
+    # Without it the solver is indifferent to whether there are 8 items in the menu or 20.
     m.obj = pyo.Objective(
         expr=sum(cfg["weights"][n] * m.dev[n] / targets[n] for n in m.NUTRIENTS)
              + cfg["lambda_item"] * (sum(m.z[i, k] for i in m.FOODS for k in m.MEALS)
@@ -612,7 +612,7 @@ def build_model(foods, recipes, cfg, tol_scale=1.0): # tol_scale=1.0 - коэф�
         sense=pyo.minimize)
     return m
 
-# Обработка неразрешимости. Возвращает (модель, имя решателя, лог попыток, использованный масштаб допусков)
+# Infeasibility handling. Returns (model, solver name, attempt log, tolerance scale used)
 def solve_diet(foods, recipes, cfg):
     try:
         import pyomo.environ as pyo
@@ -632,14 +632,14 @@ def solve_diet(foods, recipes, cfg):
         return None, None, [], None
 
     log = []
-    # Если при заданных коридорах задача несовместна 
-    # (например, минимум 8 позиций при узких коридорах),
-    #  код не падает, а проходит «лестницу»
+    # If the problem is infeasible with the given corridors
+    # (e.g., at least 8 items with tight corridors),
+    # the code does not crash but walks a "ladder"
     for scale in (1.0, 1.5, 2.5, None):
-        #То есть сначала пробует исходные коридоры, потом расширяет их в 1,5 и 2,5 раза, 
-        # а на последнем шаге вообще снимает жёсткие коридоры и оставляет только штраф в цели. 
-        # Это классическая идея эластичного программирования: жёсткое ограничение заменяется штрафом за его нарушение. 
-        # Пользователю показывается, с каким коэффициентом удалось решить задачу.
+        # That is, it first tries the original corridors, then widens them 1.5x and 2.5x,
+        # and on the last step drops hard corridors entirely, leaving only the penalty in the objective.
+        # This is the classic idea of elastic programming: a hard constraint is replaced by a penalty for violating it.
+        # The user is shown with what factor the problem was solved.
         model = build_model(foods, recipes, cfg, tol_scale=scale)
         res = solver.solve(model, tee=False)
         cond = str(res.solver.termination_condition)
@@ -657,7 +657,7 @@ def plan_frame(foods, recipes, model, cfg, day=None):
             g = pyo.value(model.x[i, k])
             if g and g > 0.5:
                 rows.append([day, k, foods.at[i, "name"], int(foods.at[i, "cluster"]),
-                             CLUSTER_NAMES.get(int(foods.at[i, "cluster"]), "?"), "продукт",
+                             CLUSTER_NAMES.get(int(foods.at[i, "cluster"]), "?"), "food",
                              round(g), round(g * foods.at[i, "kcal"] / 100, 1),
                              round(g * foods.at[i, "protein"] / 100, 1),
                              round(g * foods.at[i, "fat"] / 100, 1),
@@ -667,25 +667,25 @@ def plan_frame(foods, recipes, model, cfg, day=None):
             if p and p > 0.01:
                 grams = p * cfg["portion_g"]
                 rows.append([day, k, recipes.at[j, "name"], int(recipes.at[j, "cluster"]),
-                             CLUSTER_NAMES.get(int(recipes.at[j, "cluster"]), "?"), "блюдо",
+                             CLUSTER_NAMES.get(int(recipes.at[j, "cluster"]), "?"), "dish",
                              round(grams), round(grams * recipes.at[j, "kcal"] / 100, 1),
                              round(grams * recipes.at[j, "protein"] / 100, 1),
                              round(grams * recipes.at[j, "fat"] / 100, 1),
                              round(grams * recipes.at[j, "carbs"] / 100, 1)])
-    return pd.DataFrame(rows, columns=["День", "Приём", "Позиция", "Кластер", "Группа", "Тип",
-                                       "Граммы", "ккал", "Б", "Ж", "У"])
+    return pd.DataFrame(rows, columns=["Day", "Meal", "Item", "Cluster", "Group", "Type",
+                                       "Grams", "kcal", "Protein", "Fat", "Carbs"])
 
 
 def solve_week(foods, recipes, cfg):
-    """Меню на неделю: MILP решается последовательно по дням.
+    """Weekly menu: MILP is solved sequentially day by day.
 
-    Каждый день — отдельная задача build_model с теми же ограничениями,
-    поэтому любой день недели сбалансирован сам по себе. Блюда, уже стоявшие
-    в меню в другие дни, запрещаются через cfg["banned_dishes"] (w = 0),
-    поэтому меню не повторяется. Если с запретом день не сходится, окно
-    сужается: сначала запрещаем все блюда недели, потом только блюда двух
-    последних дней, потом предыдущего. Повтор возможен лишь в крайнем случае
-    и никогда не бывает подряд.
+    Each day is a separate build_model problem with the same constraints,
+    so every day of the week is balanced on its own. Dishes already used
+    on other days are banned via cfg["banned_dishes"] (w = 0),
+    so the menu does not repeat. If a day cannot be solved with the ban, the window
+    is narrowed: first all dishes of the week are banned, then only dishes of the
+    last two days, then of the previous one. A repeat is possible only as a last resort
+    and never back-to-back.
     """
     frames, logs, scales = [], [], []
     used_by_day = []
@@ -716,162 +716,162 @@ def solve_week(foods, recipes, cfg):
         model, scale = chosen
         frame = plan_frame(foods, recipes, model, cfg, day)
         frames.append(frame)
-        used_by_day.append(set(frame.loc[frame["Тип"] == "блюдо", "Позиция"].astype(str)))
+        used_by_day.append(set(frame.loc[frame["Type"] == "dish", "Item"].astype(str)))
         scales.append(scale)
 
     return pd.concat(frames, ignore_index=True), sname_last, logs, scales
 
 
-# 3. СТРАНИЦА
+# 3. PAGE
 def main():
-    st.set_page_config(page_title="Рацион на неделю · MILP", page_icon="🥗", layout="wide")
+    st.set_page_config(page_title="Weekly diet · MILP", page_icon="🥗", layout="wide")
 
-    st.title("🥗 Рацион на неделю — оптимизация MILP")
-    st.caption("Анкета и аллергии → пул кандидатов → MILP на каждый день недели "
-               "→ меню по приёмам пищи")
+    st.title("🥗 Weekly diet — MILP optimization")
+    st.caption("Profile and allergies → candidate pool → MILP for each day of the week "
+               "→ menu by meal")
 
     if DATA_ERR:
-        st.error("Не найдены файлы данных. Положи их в папку `data` рядом с `app.py`:\n"
+        st.error("Data files not found. Put them in the `data` folder next to `app.py`:\n"
                  "`foods.csv`, `foods_clustered_ABC.csv`, `recipes_with_macros.csv`.\n\n"
                  + DATA_ERR)
         st.stop()
 
     with st.sidebar:
-        st.header("Человек")
+        st.header("Person")
         c1, c2 = st.columns(2)
-        sex = c1.selectbox("Пол", ["Ж", "М"])
-        age = c2.number_input("Возраст", 14, 90, 22)
-        height = c1.number_input("Рост, см", 120, 220, 168)
-        weight = c2.number_input("Вес, кг", 35, 200, 60)
+        sex = c1.selectbox("Sex", ["F", "M"])
+        age = c2.number_input("Age", 14, 90, 22)
+        height = c1.number_input("Height, cm", 120, 220, 168)
+        weight = c2.number_input("Weight, kg", 35, 200, 60)
         activity = st.select_slider(
-            "Активность", options=[1.2, 1.375, 1.55, 1.725], value=1.375,
-            format_func=lambda x: {1.2: "сидячая", 1.375: "лёгкая",
-                                   1.55: "средняя", 1.725: "высокая"}[x])
+            "Activity", options=[1.2, 1.375, 1.55, 1.725], value=1.375,
+            format_func=lambda x: {1.2: "sedentary", 1.375: "light",
+                                   1.55: "moderate", 1.725: "high"}[x])
         goal = st.select_slider(
-            "Цель", options=[-0.15, 0.0, 0.10], value=0.0,
-            format_func=lambda x: {-0.15: "похудение", 0.0: "поддержание",
-                                   0.10: "набор"}[x])
+            "Goal", options=[-0.15, 0.0, 0.10], value=0.0,
+            format_func=lambda x: {-0.15: "lose weight", 0.0: "maintain",
+                                   0.10: "gain"}[x])
 
-        bmr = (10 * weight + 6.25 * height - 5 * age + (5 if sex == "М" else -161))
+        bmr = (10 * weight + 6.25 * height - 5 * age + (5 if sex == "M" else -161))
         auto_kcal = bmr * activity * (1 + goal)
 
         st.divider()
-        st.header("Аллергии и запреты")
+        st.header("Allergies and exclusions")
         allergies = st.multiselect(
-            "Аллергены",
+            "Allergens",
             options=list(ALLERGENS),
             default=[],
-            help="Продукты и блюда, у которых аллерген есть в названии или в составе, "
-                 "в модель не попадают.")
-        custom_text = st.text_input("Свои запреты через запятую",
-                                    placeholder="например: mushroom, pork, shrimp")
+            help="Foods and dishes that contain the allergen in the name or in the ingredients "
+                 "do not enter the model.")
+        custom_text = st.text_input("Custom exclusions, comma-separated",
+                                    placeholder="e.g.: mushroom, pork, shrimp")
         custom = tuple(w.strip().lower() for w in custom_text.split(",") if w.strip())
         if allergies or custom:
-            st.caption("Исключено: " + ", ".join(list(allergies) + list(custom)))
+            st.caption("Excluded: " + ", ".join(list(allergies) + list(custom)))
 
         st.divider()
-        st.header("Норма")
-        manual = st.checkbox("Задать вручную", value=False)
+        st.header("Targets")
+        manual = st.checkbox("Set manually", value=False)
         if manual:
-            kcal = st.number_input("Калории, ккал", 1200.0, 4000.0,
+            kcal = st.number_input("Calories, kcal", 1200.0, 4000.0,
                                    float(round(auto_kcal / 50) * 50))
-            p_g = st.number_input("Белки, г", 40.0, 300.0, 120.0)
-            f_g = st.number_input("Жиры, г", 20.0, 200.0, 70.0)
-            c_g = st.number_input("Углеводы, г", 50.0, 600.0, 250.0)
+            p_g = st.number_input("Protein, g", 40.0, 300.0, 120.0)
+            f_g = st.number_input("Fat, g", 20.0, 200.0, 70.0)
+            c_g = st.number_input("Carbs, g", 50.0, 600.0, 250.0)
         else:
-            st.metric("Расчётная норма", f"{auto_kcal:.0f} ккал")
-            sp = st.slider("Доля белка, %", 10, 35, 20)
-            sf = st.slider("Доля жира, %", 15, 45, 30)
+            st.metric("Estimated target", f"{auto_kcal:.0f} kcal")
+            sp = st.slider("Protein share, %", 10, 35, 20)
+            sf = st.slider("Fat share, %", 15, 45, 30)
             sc = 100 - sp - sf
-            st.caption(f"Углеводы: {sc} %")
+            st.caption(f"Carbs: {sc} %")
             kcal = float(round(auto_kcal / 10) * 10)
             p_g, f_g, c_g = kcal * sp / 100 / 4, kcal * sf / 100 / 9, kcal * sc / 100 / 4
 
         st.divider()
-        st.header("Коридоры")
-        tol_kcal = st.slider("Калории, ±%", 2, 15, 6)
-        tol_p = st.slider("Белки, ±г", 5, 50, 25)
-        tol_f = st.slider("Жиры, ±г", 5, 40, 18)
-        tol_c = st.slider("Углеводы, ±г", 10, 80, 45)
+        st.header("Tolerance corridors")
+        tol_kcal = st.slider("Calories, ±%", 2, 15, 6)
+        tol_p = st.slider("Protein, ±g", 5, 50, 25)
+        tol_f = st.slider("Fat, ±g", 5, 40, 18)
+        tol_c = st.slider("Carbs, ±g", 10, 80, 45)
 
-        with st.expander("Приёмы пищи"):
-            sh_b = st.slider("Завтрак, %", 10, 40, 25)
-            sh_l = st.slider("Обед, %", 20, 55, 45)
+        with st.expander("Meals"):
+            sh_b = st.slider("Breakfast, %", 10, 40, 25)
+            sh_l = st.slider("Lunch, %", 20, 55, 45)
             sh_d = 100 - sh_b - sh_l
-            st.caption(f"Ужин: {sh_d} %")
-            meal_tol = st.slider("Отклонение приёма, ±%", 5, 30, 20)
+            st.caption(f"Dinner: {sh_d} %")
+            meal_tol = st.slider("Meal deviation, ±%", 5, 30, 20)
 
-        with st.expander("Ограничения модели"):
-            min_meal = st.number_input("Мин. позиций в приёме", 1, 5, 2) # m[k] (минимум позиций в приеме...
-            min_day = st.number_input("Мин. позиций за день", 3, 20, 8)  # m_day ...за день)
-            min_dish = st.number_input("Мин. блюд в день", 1, 3, 1)     # блюда из module 2 в меню
-            item_share = st.slider("Макс. доля одной позиции в приёме, %", 30, 90, 60)
-            plant_share = st.slider("Растительная часть приёма, мин. %", 0, 40, 15)
-            prot_share = st.slider("Белковая часть приёма, мин. %", 0, 50, 25)
-            n_food = st.slider("Продуктов из кластера", 5, 20, 14)
-            n_dish = st.slider("Блюд из кластера", 3, 15, 10)
+        with st.expander("Model constraints"):
+            min_meal = st.number_input("Min items per meal", 1, 5, 2)  # m[k] (minimum items per meal...
+            min_day = st.number_input("Min items per day", 3, 20, 8)   # m_day ...per day)
+            min_dish = st.number_input("Min dishes per day", 1, 3, 1)  # dishes from module 2 in the menu
+            item_share = st.slider("Max share of one item in a meal, %", 30, 90, 60)
+            plant_share = st.slider("Plant portion of meal, min %", 0, 40, 15)
+            prot_share = st.slider("Protein portion of meal, min %", 0, 50, 25)
+            n_food = st.slider("Foods per cluster", 5, 20, 14)
+            n_dish = st.slider("Dishes per cluster", 3, 15, 10)
 
     if sh_d < 0 or sh_d > 60:
-        st.error("Доли приёмов пищи не сходятся: завтрак + обед > 100 %. Уменьши их.")
+        st.error("Meal shares do not add up: breakfast + lunch > 100 %. Reduce them.")
         st.stop()
 
-    # 1.3. Параметры (входные данные модели, которые не меняются при решении)
+    # 1.3. Parameters (model inputs that do not change during solving)
     cfg = {
-        "days": WEEK,                          # d (дни недели)
-        "meals": ["Завтрак", "Обед", "Ужин"],
-        "meal_shares": {"Завтрак": sh_b / 100, 
-                        "Обед": sh_l / 100, 
-                        "Ужин": sh_d / 100},
-        "meal_tol": meal_tol / 100, # γ (допуск на калорийность приема)
-        "targets": {"kcal": kcal, 
+        "days": WEEK,                          # d (days of the week)
+        "meals": ["Breakfast", "Lunch", "Dinner"],
+        "meal_shares": {"Breakfast": sh_b / 100,
+                        "Lunch": sh_l / 100,
+                        "Dinner": sh_d / 100},
+        "meal_tol": meal_tol / 100,  # γ (allowed deviation of meal calories)
+        "targets": {"kcal": kcal,
                     "protein": float(p_g),
-                    "fat": float(f_g), 
+                    "fat": float(f_g),
                     "carbs": float(c_g)},
-        "tolerances": {"kcal": kcal * tol_kcal / 100, 
+        "tolerances": {"kcal": kcal * tol_kcal / 100,
                        "protein": float(tol_p),
-                       "fat": float(tol_f), 
+                       "fat": float(tol_f),
                        "carbs": float(tol_c)},
-        "min_items_meal": int(min_meal), 
+        "min_items_meal": int(min_meal),
         "min_items_day": int(min_day),
         "min_dishes_day": int(min_dish),
-        "item_share": item_share / 100,        # ρ (максимум доли одной позиции в приеме)
-        "plant_min_share": plant_share / 100,  # π (минимум растительной части приема)
-        "plant_clusters": (1, 2),              # кластеры для π
-        "protein_min_share": prot_share / 100, # β (минимум белковой части приема)
-        "protein_clusters": (0, 3),            # кластеры для β
-        "clusters_required": [0, 1, 2, 3], # обязательные кластеры
-        "junk_cluster": 4,  # кластер "ограничение"...
-        "junk_share": 0.15, # ...и его доля
-        "min_per_cluster": 1, # границы разнообразия...
-        "max_per_cluster": 5, # ...по кластеру
-        "portion_g": 300, 
-        "y_min": 0.5, # y_min (границы числа...
-        "y_max": 1.0, # y_max  ...порций блюда)
-        "lambda_item": 0.01, # λ (штраф за лишнюю позицию)
-        "weights": {"kcal": 1.0, 
-                    "protein": 5.0, 
-                    "fat": 3.0, 
-                    "carbs": 2.0} # w[n] (веса нутриентов в цели)
+        "item_share": item_share / 100,        # ρ (max share of one item in a meal)
+        "plant_min_share": plant_share / 100,  # π (min plant portion of a meal)
+        "plant_clusters": (1, 2),              # clusters for π
+        "protein_min_share": prot_share / 100, # β (min protein portion of a meal)
+        "protein_clusters": (0, 3),            # clusters for β
+        "clusters_required": [0, 1, 2, 3],     # required clusters
+        "junk_cluster": 4,                     # "restricted" cluster...
+        "junk_share": 0.15,                    # ...and its share
+        "min_per_cluster": 1,                  # variety bounds...
+        "max_per_cluster": 5,                  # ...per cluster
+        "portion_g": 300,
+        "y_min": 0.5,                          # y_min (bounds on the number...
+        "y_max": 1.0,                          # y_max ...of dish servings)
+        "lambda_item": 0.01,                   # λ (penalty for an extra item)
+        "weights": {"kcal": 1.0,
+                    "protein": 5.0,
+                    "fat": 3.0,
+                    "carbs": 2.0}              # w[n] (nutrient weights in the objective)
     }
 
-    if st.sidebar.button("Рассчитать меню на неделю", type="primary"):
+    if st.sidebar.button("Build weekly menu", type="primary"):
         try:
-            with st.spinner("Готовлю пул кандидатов и проверяю аллергены…"):
+            with st.spinner("Building the candidate pool and checking allergens…"):
                 foods, recipes = build_pool(n_food, n_dish, tuple(allergies), custom)
         except DataError as e:
             st.error(str(e))
             st.stop()
-        with st.spinner(f"Решаю задачу MILP на {len(WEEK)} дней…"):
+        with st.spinner(f"Solving MILP for {len(WEEK)} days…"):
             plan, sname, logs, scales = solve_week(foods, recipes, cfg)
 
         if sname is None:
-            st.error("Нет решателя. Добавь в `requirements.txt` пакеты `pyomo` и `highspy`.")
+            st.error("No solver available. Add `pyomo` and `highspy` to `requirements.txt`.")
             st.stop()
         if plan is None:
-            st.error("Решение не найдено. Расширь коридоры, уменьши минимальное "
-                     "число позиций или сними часть запретов по аллергенам.")
-            st.json([{"день": d, "допуски": f"x{s}" if s is not None else "без коридоров",
-                      "статус": c} for d, log in logs for s, c in log])
+            st.error("No solution found. Widen the corridors, lower the minimum "
+                     "number of items, or remove some allergen exclusions.")
+            st.json([{"day": d, "tolerances": f"x{s}" if s is not None else "no corridors",
+                      "status": c} for d, log in logs for s, c in log])
             st.stop()
 
         st.session_state["plan"] = plan
@@ -882,19 +882,19 @@ def main():
                                     "banned": list(allergies) + list(custom)}
 
     if "plan" not in st.session_state:
-        st.info("Заполни анкету слева и нажми **Рассчитать меню на неделю**.")
+        st.info("Fill in the form on the left and click **Build weekly menu**.")
         st.markdown("""
-**Как это работает**
+**How it works**
 
-1. Продукты из `module 1` разложены на 5 кластеров (вариант A: логарифмы граммов + доли
-   калорий из БЖУ), готовые блюда из `module 2` отнесены к тем же кластерам по ближайшему центроиду.
-2. Выбранные аллергены вычищают пул: продукты проверяются по названию, блюда — по названию
-   и по составу (`recipes_details*.csv`), так что модель физически не может их выбрать.
-3. Из каждого кластера берутся самые типичные позиции — это пул кандидатов (сотня, а не 8000).
-4. MILP решает, сколько граммов каждой позиции съесть в каждый приём пищи; задача решается
-   по дням, а использованные блюда исключаются из следующих дней — неделя без повторов.
-5. Ограничения: коридоры КБЖУ, размеры порций, минимум позиций, структура тарелки,
-   разнообразие по кластерам. Цель — минимум отклонения от нормы.
+1. Foods from `module 1` are split into 5 clusters (option A: log grams + shares of calories from
+   protein/fat/carbs), ready dishes from `module 2` are assigned to the same clusters by the nearest centroid.
+2. Selected allergens clean the pool: foods are checked by name, dishes — by name
+   and ingredients (`recipes_details*.csv`), so the model physically cannot choose them.
+3. The most typical items are taken from each cluster — this is the candidate pool (a hundred, not 8000).
+4. MILP decides how many grams of each item to eat at each meal; the problem is solved
+   day by day, and used dishes are excluded from the following days — a week without repeats.
+5. Constraints: macro corridors, portion sizes, minimum number of items, plate structure,
+   variety across clusters. Objective — minimum deviation from the target.
         """)
         st.stop()
 
@@ -903,91 +903,91 @@ def main():
     targets, days = meta["targets"], meta["days"]
     details = load_details(DETAILS_CSVS)
 
-    day_tot = plan.groupby("День")[["ккал", "Б", "Ж", "У"]].sum().reindex(days).fillna(0)
+    day_tot = plan.groupby("Day")[["kcal", "Protein", "Fat", "Carbs"]].sum().reindex(days).fillna(0)
     avg = day_tot.mean()
 
     cols = st.columns(4)
     for col, label, fact, norm, unit in zip(
             cols,
-            ["Калории", "Белки", "Жиры", "Углеводы"],
-            [avg["ккал"], avg["Б"], avg["Ж"], avg["У"]],
+            ["Calories", "Protein", "Fat", "Carbs"],
+            [avg["kcal"], avg["Protein"], avg["Fat"], avg["Carbs"]],
             [targets["kcal"], targets["protein"], targets["fat"], targets["carbs"]],
-            ["ккал", "г", "г", "г"]):
-        col.metric(f"{label}, {unit} в день", f"{fact:.0f}", f"{fact - norm:+.0f} к норме")
+            ["kcal", "g", "g", "g"]):
+        col.metric(f"{label}, {unit} per day", f"{fact:.0f}", f"{fact - norm:+.0f} vs target")
 
-    scale_txt = ", ".join(f"{d}: " + (f"x{s}" if s is not None else "без коридоров")
+    scale_txt = ", ".join(f"{d}: " + (f"x{s}" if s is not None else "no corridors")
                           for d, s in zip(days, meta["scales"]))
-    st.caption(f"решатель: {meta['solver']} · продуктов: {meta['foods']} · блюд: {meta['recipes']}"
-               f" · допуски: {scale_txt}"
-               + (f" · исключено: {', '.join(meta['banned'])}" if meta["banned"] else ""))
+    st.caption(f"solver: {meta['solver']} · foods: {meta['foods']} · dishes: {meta['recipes']}"
+               f" · tolerances: {scale_txt}"
+               + (f" · excluded: {', '.join(meta['banned'])}" if meta["banned"] else ""))
 
-    tab1, tab2, tab3 = st.tabs(["Меню по дням", "Сводка за неделю", "О модели"])
+    tab1, tab2, tab3 = st.tabs(["Menu by day", "Weekly summary", "About the model"])
 
     with tab1:
-        day = st.selectbox("День недели", days)
+        day = st.selectbox("Day of week", days)
         for meal in meta["meals"]:
-            part = plan[(plan["День"] == day) & (plan["Приём"] == meal)]
-            part = part.sort_values("ккал", ascending=False)
+            part = plan[(plan["Day"] == day) & (plan["Meal"] == meal)]
+            part = part.sort_values("kcal", ascending=False)
             norm = targets["kcal"] * meta["shares"][meal]
-            st.subheader(f"{day} · {meal} — {part['ккал'].sum():.0f} ккал (норма {norm:.0f})")
+            st.subheader(f"{day} · {meal} — {part['kcal'].sum():.0f} kcal (target {norm:.0f})")
             if part.empty:
-                st.write("— пусто —")
+                st.write("— empty —")
             else:
-                st.dataframe(part.drop(columns=["День", "Приём"]), hide_index=True)
-                for _, row in part[part["Тип"] == "блюдо"].iterrows():
-                    with st.expander(f"🍲 {row['Позиция']} — посмотреть рецепт"):
-                        show_recipe(details, row["Позиция"])
-        st.download_button("Скачать меню на неделю CSV",
+                st.dataframe(part.drop(columns=["Day", "Meal"]), hide_index=True)
+                for _, row in part[part["Type"] == "dish"].iterrows():
+                    with st.expander(f"🍲 {row['Item']} — view recipe"):
+                        show_recipe(details, row["Item"])
+        st.download_button("Download weekly menu CSV",
                            plan.to_csv(index=False).encode("utf-8-sig"),
                            file_name="diet_plan_week.csv", mime="text/csv")
 
     with tab2:
-        st.markdown("**КБЖУ по дням**")
+        st.markdown("**Macros by day**")
         tbl = day_tot.round(1).copy()
-        tbl["норма, ккал"] = targets["kcal"]
-        tbl["Δ ккал"] = (tbl["ккал"] - targets["kcal"]).round(0)
+        tbl["target, kcal"] = targets["kcal"]
+        tbl["Δ kcal"] = (tbl["kcal"] - targets["kcal"]).round(0)
         st.dataframe(tbl)
-        st.bar_chart(day_tot[["ккал"]], height=260)
+        st.bar_chart(day_tot[["kcal"]], height=260)
 
-        st.markdown("**Повторяемость блюд за неделю**")
-        dish = (plan[plan["Тип"] == "блюдо"].groupby("Позиция").size()
-                .sort_values(ascending=False).to_frame("число включений"))
+        st.markdown("**Dish repetition over the week**")
+        dish = (plan[plan["Type"] == "dish"].groupby("Item").size()
+                .sort_values(ascending=False).to_frame("times included"))
         st.dataframe(dish.head(10))
 
-        st.markdown("**Вклад групп продуктов за неделю**")
-        by_cluster = (plan.groupby("Группа")["ккал"].sum()
-                      .sort_values(ascending=False).to_frame("ккал"))
-        by_cluster["доля, %"] = (100 * by_cluster["ккал"] / by_cluster["ккал"].sum()).round(1)
+        st.markdown("**Contribution by food group over the week**")
+        by_cluster = (plan.groupby("Group")["kcal"].sum()
+                      .sort_values(ascending=False).to_frame("kcal"))
+        by_cluster["share, %"] = (100 * by_cluster["kcal"] / by_cluster["kcal"].sum()).round(1)
         st.dataframe(by_cluster)
 
         if any(s is None for s in meta["scales"]):
-            st.warning("На часть дней жёсткие коридоры сняты: КБЖУ только штрафуются в цели.")
+            st.warning("Hard corridors were dropped on some days: macros are only penalized in the objective.")
         elif any(s != 1.0 for s in meta["scales"]):
-            st.warning("На часть дней коридоры пришлось расширить — исходные слишком "
-                       "узкие для этого пула.")
+            st.warning("Corridors had to be widened on some days — the original ones were too "
+                       "tight for this pool.")
 
     with tab3:
         st.markdown(r"""
-**Постановка задачи**
+**Problem statement**
 
-| Компонент | Содержание |
+| Component | Content |
 |---|---|
-| Индексы | $i$ — продукт, $j$ — блюдо, $k$ — приём пищи, $d$ — день недели |
-| Переменные | $x_{i,k}$ — граммы позиции $i$ в приём $k$; $z_{i,k}\in\{0,1\}$ — выбрана ли; $y_{j,k}$ — порции блюда |
-| Цель | $\min \sum_n w_n \frac{dev_n}{T_n} + \lambda \sum z$ |
-| Коридоры | $T_n \pm \Delta_n$ по калориям, белкам, жирам, углеводам — на каждый день |
-| Порции | $min_i z_{i,k} \le x_{i,k} \le max_i z_{i,k}$, за день — не больше одной максимальной порции |
-| Разнообразие | по кластеру от 1 до 5 позиций; кластер «смешанные/фастфуд» — не более 15 % калорий |
-| Тарелка | растительная часть приёма ≥ 15 %, белковая ≥ 25 % калорий приёма |
-| Аллергии | позиции с аллергеном в названии или в составе исключены из пула до решения задачи |
+| Indices | $i$ — food, $j$ — dish, $k$ — meal, $d$ — day of week |
+| Variables | $x_{i,k}$ — grams of item $i$ in meal $k$; $z_{i,k}\in\{0,1\}$ — whether it is selected; $y_{j,k}$ — servings of dish |
+| Objective | $\min \sum_n w_n \frac{dev_n}{T_n} + \lambda \sum z$ |
+| Corridors | $T_n \pm \Delta_n$ for calories, protein, fat, carbs — per day |
+| Portions | $min_i z_{i,k} \le x_{i,k} \le max_i z_{i,k}$, at most one maximum portion per day |
+| Variety | 1 to 5 items per cluster; the "mixed/fast food" cluster — at most 15 % of calories |
+| Plate | plant portion of a meal ≥ 15 %, protein portion ≥ 25 % of meal calories |
+| Allergies | items with an allergen in the name or ingredients are excluded from the pool before solving |
 
-Неделя получается декомпозицией: модель решается для каждого дня отдельно, после дня
-использованные блюда исключаются из пула следующих дней — поэтому блюда за неделю не повторяются,
-а каждый день сбалансирован по КБЖУ. Все ограничения линейные, задача остаётся MILP
-и решается HiGHS за секунды.
+The week is obtained by decomposition: the model is solved for each day separately; after the day,
+used dishes are excluded from the pool of the following days — so dishes do not repeat during the week,
+and each day is balanced in macros. All constraints are linear, the problem remains MILP
+and is solved by HiGHS in seconds.
 
-**Данные:** USDA FoodData Central (продукты, КБЖУ на 100 г), Allrecipes (блюда, КБЖУ на 100 г,
-порция 300 г).
+**Data:** USDA FoodData Central (foods, macros per 100 g), Allrecipes (dishes, macros per 100 g,
+300 g portion).
         """)
 
 
