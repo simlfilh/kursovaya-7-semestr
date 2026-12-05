@@ -180,9 +180,7 @@ DEFAULT_CAP = (30, 300)
 WEEK = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]
 
 
-# ============================================================
 # АЛЛЕРГЕНЫ
-# ============================================================
 ALLERGENS = {
     "Молоко и лактоза": r"milk|cheese|butter|buttermilk|cream|yogurt|yoghurt|dairy|"
                         r"whey|curd|kefir|ghee|casein|lactose|mozzarella|parmesan|cheddar",
@@ -202,9 +200,8 @@ ALLERGENS = {
     "Сельдерей": r"celery",
 }
 
-
+# Регулярное выражение по выбранным аллергенам и произвольным словам.
 def allergen_pattern(allergens=(), custom=()):
-    """Регулярное выражение по выбранным аллергенам и произвольным словам."""
     parts = [ALLERGENS[a] for a in allergens if a in ALLERGENS]
     for word in custom:
         w = str(word).strip().lower()
@@ -212,17 +209,16 @@ def allergen_pattern(allergens=(), custom=()):
             parts.append(r"\b" + re.escape(w) + r"\b")
     return "|".join(parts) if parts else None
 
-
+# True там, где в тексте встречается аллерген.
 def hits(series, pattern):
-    """True там, где в тексте встречается аллерген."""
     if not pattern:
         return pd.Series(False, index=series.index)
     return series.astype(str).str.contains(pattern, case=False, na=False, regex=True)
 
 
 @st.cache_data(show_spinner="Проверяю аллергены в составе блюд…")
+# Названия блюд, у которых аллерген есть в названии или в списке ингредиентов.
 def banned_titles(paths=(), pattern=None):
-    """Названия блюд, у которых аллерген есть в названии или в списке ингредиентов."""
     if not pattern or not paths:
         return ()
     bad = set()
