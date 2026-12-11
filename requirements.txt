@@ -1,0 +1,9 @@
+streamlit>=1.50,<2
+pandas>=2.2,<4
+numpy>=1.26,<3
+scikit-learn>=1.5,<2
+Pillow>=10
+torch>=2.4
+torchvision>=0.19
+pyomo>=6.8,<7
+highspy>=1.8
