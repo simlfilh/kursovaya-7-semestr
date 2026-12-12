@@ -28,9 +28,9 @@ GROUPS = {"ноги": "Legs", "спина": "Back", "грудь": "Chest", "пл
 PAGES = ["Overview", "Food & recipes", "Photo scan", "Training", "Profile"]
 LABELS = ["Energy", "Protein", "Fat", "Carbs"]
 
-st.set_page_config(page_title="Fieldfare", page_icon="🌿", layout="wide")
+st.set_page_config(page_title="Girl's POWER", page_icon="🌿", layout="wide")
 st.html("<style>" + (ROOT / "assets" / "style.css").read_text(encoding="utf-8") + "</style>")
-st.html('<div class="brand"><span aria-hidden="true">❧</span> Fieldfare</div>')
+st.html('<div class="brand"><span aria-hidden="true">❧</span> Girl's POWER</div>')
 
 
 @st.cache_data
