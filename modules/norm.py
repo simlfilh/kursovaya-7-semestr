@@ -80,7 +80,8 @@ def daily_norm(sex, age, height, weight, group, goal, training=0):
     else:
         kcal = maintenance
 
-    fat_share = 0.30                                         
+    fat_share = 0.30   
+    protein_share = max(protein_share, 0.15)
     carbs_share = 1 - protein_share - fat_share              
     sugar_share = 0.05 if bmi(weight, height) >= 25 else 0.10
 
