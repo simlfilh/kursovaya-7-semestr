@@ -1,0 +1,65 @@
+class,fdc_id,usda_name,kcal,protein,fat,carbs,item_weight
+apple_fuji,1750340,"Apples, fuji, with skin, raw",58.20306,0.1484375,0.1625,15.6511625,230.0
+apple_golden,168202,"Apples, raw, golden delicious, with skin",57.0,0.28,0.15,13.6,130.0
+apple_granny,1750342,"Apples, granny smith, with skin, raw",52.958085,0.265625,0.1375,14.142975,146.0
+apple_ligol,168202,"Apples, raw, golden delicious, with skin",57.0,0.28,0.15,13.6,155.0
+apple_red_delicious,1750339,"Apples, red delicious, with skin, raw",55.622745,0.1875,0.2125,14.7817,136.0
+apple_spartan,1750343,"Apples, honeycrisp, with skin, raw",54.033225,0.1015625,0.1,14.6819375,114.0
+apricot_armenian,2710815,"Apricot, with skin, raw",43.47915,0.96125,0.405,10.23875,54.0
+apricot_jerdel,2710815,"Apricot, with skin, raw",43.47915,0.96125,0.405,10.23875,26.0
+avocado_hass,2710824,"Avocado, Hass, peeled, raw",206.0493,1.8125,20.31,8.3235,165.0
+avocado_zutano,2710824,"Avocado, Hass, peeled, raw",206.0493,1.8125,20.31,8.3235,246.0
+banana_mini,1105314,"Bananas, ripe and slightly ripe, raw",97.0,0.74,0.29,23.0,60.0
+banana_yellow,173944,"Bananas, raw",89.0,1.09,0.33,22.84,149.0
+beet_round,2685576,"Beets, raw",40.965255,1.6875,0.3025,8.787,133.0
+cabbage_broccoli,747447,"Broccoli, raw",31.0,2.57,0.34,6.27,186.0
+cabbage_cauliflower,2685573,"Cauliflower, raw",22.85237775,1.640625,0.2375,4.723075,646.0
+cabbage_peking,169979,"Cabbage, chinese (pe-tsai), raw",16.0,1.2,0.2,3.23,830.0
+cabbage_white,169975,"Cabbage, raw",25.0,1.28,0.1,5.8,1327.0
+carrot_carrot,170393,"Carrots, raw",41.0,0.93,0.24,9.58,156.0
+corn_corn,168538,"Corn, sweet, white, raw",86.0,3.22,1.18,19.02,228.0
+cucumber_long,2346406,"Cucumber, with peel, raw",13.934925,0.625,0.1775,2.9525,386.0
+cucumber_medium,169225,"Cucumber, peeled, raw",10.0,0.59,0.16,2.16,206.0
+daikon_daikon,168451,"Radishes, oriental, raw",18.0,0.6,0.1,4.1,279.0
+garlic_garlic,1104647,"Garlic, raw",143.0,6.62,0.38,28.2,44.0
+grape_black,2346412,"Grapes, red, seedless, raw",77.151876,0.914375,0.1638,20.196825,91.0
+grape_green,2346413,"Grapes, green, seedless, raw",71.939325,0.89875,0.2325,18.60375,218.0
+grape_pink,2346412,"Grapes, red, seedless, raw",77.151876,0.914375,0.1638,20.196825,78.0
+kiwi_kiwi,2710831,"Kiwifruit (kiwi), green, peeled, raw",58.48917,1.008125,0.64,13.818075,64.0
+lemon_orange,167746,"Lemons, raw, without peel",29.0,1.1,0.3,9.32,123.0
+lemon_yellow,167746,"Lemons, raw, without peel",29.0,1.1,0.3,9.32,107.0
+lime_lime,168155,"Limes, raw",30.0,0.7,0.2,10.54,98.0
+mango_mango,2710834,"Mango, Ataulfo, peeled, raw",70.638801,0.6875,0.6813,17.3962,301.0
+melon_torpeda,746770,"Melons, cantaloupe, raw",34.0,0.82,0.18,8.16,2489.0
+nectarine_flat,327357,"Nectarines, raw",39.0,1.06,0.28,9.18,74.0
+nectarine_round,327357,"Nectarines, raw",39.0,1.06,0.28,9.18,
+onion_purple,790646,"Onions, yellow, raw",38.0,0.83,0.05,8.61,101.0
+onion_white,1104962,"Onions, white, raw",35.0,0.89,0.13,7.68,105.0
+orange_orange,169919,"Oranges, raw, with peel",63.0,1.3,0.3,15.5,241.0
+pear_conference,2710836,"Pear, Anjou, green, with skin, raw",57.320421,0.3125,0.3713,14.7674,
+pear_williams_rouge,2710836,"Pear, Anjou, green, with skin, raw",57.320421,0.3125,0.3713,14.7674,190.0
+pepper_chili,170106,"Peppers, hot chili, red, raw",40.0,1.87,0.44,8.81,13.0
+pepper_sweet_elonged,170108,"Peppers, sweet, red, raw",26.0,0.99,0.3,6.03,63.0
+pepper_sweet_green,170427,"Peppers, sweet, green, raw",20.0,0.86,0.17,4.64,91.0
+pepper_sweet_red,170108,"Peppers, sweet, red, raw",26.0,0.99,0.3,6.03,234.0
+pepper_sweet_yellow,169383,"Peppers, sweet, yellow, raw",27.0,1.0,0.21,6.32,172.0
+plum_pink,2710837,"Plum, black, with skin, raw",52.747095,0.578125,0.2825,13.455575,46.0
+plum_purple,2710837,"Plum, black, with skin, raw",52.747095,0.578125,0.2825,13.455575,66.0
+pomegranate_pomegranate,169134,"Pomegranates, raw",83.0,1.67,1.17,18.7,341.0
+pomelo_pomelo,167754,"Pummelo, raw",38.0,0.76,0.04,9.62,
+potato_pink,170029,"Potatoes, red, flesh and skin, raw",70.0,1.89,0.14,15.9,100.0
+potato_yellow,170026,"Potatoes, flesh and skin, raw",77.0,2.05,0.09,17.49,92.0
+pumpkin_elonged,168448,"Pumpkin, raw",26.0,1.0,0.1,6.5,1788.0
+raddish_elonged,169276,"Radishes, raw",16.0,0.68,0.1,3.4,17.0
+raddish_round,169276,"Radishes, raw",16.0,0.68,0.1,3.4,21.0
+salad_green,169249,"Lettuce, green leaf, raw",15.0,1.36,0.15,2.87,170.0
+tangerine_tangerine,169105,"Tangerines, (mandarin oranges), raw",53.0,0.81,0.31,13.34,106.0
+tomato_bull_heart,170457,"Tomatoes, red, ripe, raw, year round average",18.0,0.88,0.2,3.89,308.0
+tomato_cherry_red,321360,"Tomatoes, grape, raw",27.0,0.83,0.63,5.51,19.0
+tomato_cherry_yellow,170096,"Tomatoes, yellow, raw",15.0,0.98,0.26,2.98,17.0
+tomato_pink,170457,"Tomatoes, red, ripe, raw, year round average",18.0,0.88,0.2,3.89,142.0
+tomato_slivka,170457,"Tomatoes, red, ripe, raw, year round average",18.0,0.88,0.2,3.89,80.0
+tomato_yellow,170096,"Tomatoes, yellow, raw",15.0,0.98,0.26,2.98,135.0
+watermelon_elonged,167765,"Watermelon, raw",30.0,0.61,0.15,7.55,6247.0
+zucchini_green,2685568,"Squash, summer, green, zucchini, includes skin, raw",16.0,0.984375,0.205,3.27,320.0
+zucchini_white,168565,"Squash, zucchini, baby, raw",21.0,2.71,0.4,3.11,312.0

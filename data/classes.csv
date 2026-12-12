@@ -1,0 +1,66 @@
+﻿class,folder,name_ru,fdc_id,usda_name,usda_name_ru,kcal,match
+apple (fuji),apple_fuji,Яблоко фуджи,1750340,"Apples, fuji, with skin, raw","Яблоко фуджи с кожурой, сырое",58.0,сорт
+apple (golden),apple_golden,Яблоко голден,1750341,"Apples, gala, with skin, raw","Яблоко гала с кожурой, сырое",55.0,вид
+apple (granny),apple_granny,Яблоко гренни смит,1750342,"Apples, granny smith, with skin, raw","Яблоко гренни смит с кожурой, сырое",53.0,сорт
+apple (ligol),apple_ligol,Яблоко лигол,1750341,"Apples, gala, with skin, raw","Яблоко гала с кожурой, сырое",55.0,вид
+apple (red_delicious),apple_red_delicious,Яблоко ред делишес,1750339,"Apples, red delicious, with skin, raw","Яблоко ред делишес с кожурой, сырое",56.0,сорт
+apple (spartan),apple_spartan,Яблоко спартан,1750341,"Apples, gala, with skin, raw","Яблоко гала с кожурой, сырое",55.0,вид
+apricot (armenian),apricot_armenian,Абрикос армянский,2710815,"Apricot, with skin, raw","Абрикос с кожурой, сырой",43.0,вид
+apricot (jerdel),apricot_jerdel,Абрикос жердель,2710815,"Apricot, with skin, raw","Абрикос с кожурой, сырой",43.0,вид
+avocado (hass),avocado_hass,Авокадо хасс,2710824,"Avocado, Hass, peeled, raw","Авокадо хасс, очищенный, сырой",206.0,сорт
+avocado (zutano),avocado_zutano,Авокадо зутано,2710824,"Avocado, Hass, peeled, raw","Авокадо хасс, очищенный, сырой",206.0,вид
+banana (mini),banana_mini,Банан мини,1105314,"Bananas, ripe and slightly ripe, raw","Банан спелый, сырой",97.0,вид
+banana (yellow),banana_yellow,Банан,1105314,"Bananas, ripe and slightly ripe, raw","Банан спелый, сырой",97.0,вид
+beet (round),beet_round,Свёкла,2685576,"Beets, raw","Свёкла, сырая",41.0,вид
+cabbage (broccoli),cabbage_broccoli,Брокколи,747447,"Broccoli, raw","Брокколи, сырая",31.0,вид
+cabbage (cauliflower),cabbage_cauliflower,Капуста цветная,2685573,"Cauliflower, raw","Капуста цветная, сырая",23.0,вид
+cabbage (peking),cabbage_peking,Капуста пекинская,2685572,"Cabbage, bok choy, raw","Капуста бок-чой, сырая",17.0,аналог
+cabbage (white),cabbage_white,Капуста белокочанная,2346407,"Cabbage, green, raw","Капуста белокочанная, сырая",28.0,вид
+carrot,carrot_carrot,Морковь,2258586,"Carrots, mature, raw","Морковь, сырая",45.0,вид
+corn,corn_corn,Кукуруза,2710826,"Corn, sweet, yellow and white kernels,  fresh, raw","Кукуруза сахарная, зёрна, свежая",73.0,вид
+cucumber (long),cucumber_long,Огурец длинный,2346406,"Cucumber, with peel, raw","Огурец с кожурой, свежий",14.0,вид
+cucumber (medium),cucumber_medium,Огурец,2346406,"Cucumber, with peel, raw","Огурец с кожурой, свежий",14.0,вид
+daikon,daikon_daikon,Дайкон,2747665,"Radishes, red, raw","Редис красный, сырой",20.0,аналог
+garlic,garlic_garlic,Чеснок,1104647,"Garlic, raw","Чеснок, сырой",143.0,вид
+grape (black),grape_black,Виноград чёрный,2346412,"Grapes, red, seedless, raw",Виноград красный без косточек,77.0,аналог
+grape (green),grape_green,Виноград зелёный,2346413,"Grapes, green, seedless, raw",Виноград зелёный без косточек,72.0,вид
+grape (pink),grape_pink,Виноград розовый,2346412,"Grapes, red, seedless, raw",Виноград красный без косточек,77.0,аналог
+grapefruit,grapefruit_grapefruit,Грейпфрут,,,,,нет
+kiwi,kiwi_kiwi,Киви,327046,"Kiwifruit, green, raw",Киви зелёный,58.0,вид
+lemon (orange),lemon_orange,Лимон оранжевый,,,,,нет
+lemon (yellow),lemon_yellow,Лимон,,,,,нет
+lime,lime_lime,Лайм,,,,,нет
+mango,mango_mango,Манго,2710833,"Mango, Tommy Atkins, peeled, raw","Манго томми аткинс, очищенное",62.0,вид
+melon (torpeda),melon_torpeda,Дыня торпеда,2710816,"Melons, honeydew, raw",Дыня медовая (ханидью),33.0,аналог
+nectarine (flat),nectarine_flat,Нектарин плоский,327357,"Nectarines, raw",Нектарин,39.0,вид
+nectarine (round),nectarine_round,Нектарин,327357,"Nectarines, raw",Нектарин,39.0,вид
+onion (purple),onion_purple,Лук красный,790577,"Onions, red, raw","Лук красный, сырой",44.0,вид
+onion (white),onion_white,Лук белый,1104962,"Onions, white, raw","Лук белый, сырой",35.0,вид
+orange,orange_orange,Апельсин,746771,"Oranges, raw, navels",Апельсин навел,47.0,вид
+pear (conference),pear_conference,Груша конференц,2710836,"Pear, Anjou, green, with skin, raw","Груша анжу зелёная, с кожурой",57.0,вид
+pear (williams_rouge),pear_williams_rouge,Груша вильямс красная,746773,"Pears, raw, bartlett",Груша бартлетт,57.0,сорт
+pepper (chili),pepper_chili,Перец чили,2747661,"Peppers, jalapeno, seeded, raw","Перец халапеньо, без семян",24.0,аналог
+pepper (sweet_elonged),pepper_sweet_elonged,Перец сладкий удлинённый,2258590,"Peppers, bell, red, raw",Перец болгарский красный,27.0,аналог
+pepper (sweet_green),pepper_sweet_green,Перец болгарский зелёный,2258588,"Peppers, bell, green, raw",Перец болгарский зелёный,20.0,вид
+pepper (sweet_red),pepper_sweet_red,Перец болгарский красный,2258590,"Peppers, bell, red, raw",Перец болгарский красный,27.0,вид
+pepper (sweet_yellow),pepper_sweet_yellow,Перец болгарский жёлтый,2258589,"Peppers, bell, yellow, raw",Перец болгарский жёлтый,27.0,вид
+plum (pink),plum_pink,Слива розовая,2710837,"Plum, black, with skin, raw",Слива чёрная с кожурой,53.0,аналог
+plum (purple),plum_purple,Слива фиолетовая,2710837,"Plum, black, with skin, raw",Слива чёрная с кожурой,53.0,вид
+pomegranate,pomegranate_pomegranate,Гранат,,,,,нет
+pomelo,pomelo_pomelo,Помело,,,,,нет
+potato (pink),potato_pink,Картофель розовый,2346402,"Potatoes, red, without skin, raw","Картофель красный, очищенный, сырой",73.0,вид
+potato (yellow),potato_yellow,Картофель жёлтый,2346403,"Potatoes, gold, without skin, raw","Картофель жёлтый, очищенный, сырой",72.0,вид
+pumpkin (elonged),pumpkin_elonged,Тыква удлинённая,2685570,"Squash, winter, butternut, raw","Тыква мускатная (баттернат), сырая",42.0,аналог
+raddish (elonged),raddish_elonged,Редис удлинённый,2747665,"Radishes, red, raw","Редис красный, сырой",20.0,вид
+raddish (round),raddish_round,Редис,2747665,"Radishes, red, raw","Редис красный, сырой",20.0,вид
+salad (green),salad_green,Салат листовой,2346391,"Lettuce, leaf, green, raw","Салат листовой зелёный, свежий",18.0,вид
+tangerine,tangerine_tangerine,Мандарин,2710832,"Mandarin, seedless, peeled, raw","Мандарин без косточек, очищенный",56.0,вид
+tomato (bull_heart),tomato_bull_heart,Помидор бычье сердце,1999634,"Tomato, roma",Помидор сливовидный (рома),19.0,аналог
+tomato (cherry_red),tomato_cherry_red,Помидор черри красный,321360,"Tomatoes, grape, raw",Помидоры черри,27.0,вид
+tomato (cherry_yellow),tomato_cherry_yellow,Помидор черри жёлтый,321360,"Tomatoes, grape, raw",Помидоры черри,27.0,аналог
+tomato (pink),tomato_pink,Помидор розовый,1999634,"Tomato, roma",Помидор сливовидный (рома),19.0,аналог
+tomato (slivka),tomato_slivka,Помидор сливка,1999634,"Tomato, roma",Помидор сливовидный (рома),19.0,сорт
+tomato (yellow),tomato_yellow,Помидор жёлтый,1999634,"Tomato, roma",Помидор сливовидный (рома),19.0,аналог
+watermelon (elonged),watermelon_elonged,Арбуз,,,,,нет
+zucchini (green),zucchini_green,Кабачок цукини,2685568,"Squash, summer, green, zucchini, includes skin, raw","Кабачок цукини с кожурой, сырой",16.0,вид
+zucchini (white),zucchini_white,Кабачок белый,2685568,"Squash, summer, green, zucchini, includes skin, raw","Кабачок цукини с кожурой, сырой",16.0,аналог
