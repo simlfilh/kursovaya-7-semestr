@@ -190,8 +190,19 @@ def food_browser():
     category = st.selectbox("Food category", categories)
     options = foods.index[foods["category"] == category].tolist()
     index = st.selectbox("Food", options, format_func=lambda i: foods.at[i, "name"])
-    st.caption("Nutrients per 100 g")
-    metrics(foods.loc[index, library.NUTRIENTS])
+        grams = st.number_input(
+        "Serving weight (g)",
+        min_value=1,
+        value=100,
+        step=1,
+        key="food_library_serving_weight",
+    )
+
+    nutrients_per_100g = foods.loc[index, library.NUTRIENTS]
+    nutrients_per_serving = nutrients_per_100g * (grams / 100)
+
+    st.caption(f"Nutrients for {grams} g")
+    metrics(nutrients_per_serving)
     st.subheader("Foods with similar nutrition")
     matrix, model = library.food_index()
     neighbors = model.kneighbors(matrix[index:index + 1], n_neighbors=6, return_distance=False)[0]
