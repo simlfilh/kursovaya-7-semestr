@@ -1,0 +1,21 @@
+[data-testid="stMainBlockContainer"] {max-width: 1080px; padding-top: 2rem; padding-bottom: 4rem;}
+header[data-testid="stHeader"] {background: transparent; height: 1.8rem;}
+.brand {display:flex; align-items:center; gap:.55rem; font: bold 1.5rem Georgia,serif; color:#234831; letter-spacing:-.05em; margin-bottom:.2rem;}
+.brand span {font-size:1.75rem; color:#709044;}
+.hero {display:grid; grid-template-columns: 3fr 2fr; overflow:hidden; background:#e9efde; border:1px solid #d5dfc9; border-radius:20px; margin:.35rem 0 .6rem;}
+.hero-copy {padding:clamp(1.5rem,4vw,3rem); align-self:center;}
+.hero h1 {font-family:Georgia,'Times New Roman',serif; font-weight:normal; letter-spacing:-.055em; font-size:clamp(2.5rem,5vw,4.4rem); line-height:1.01; color:#203e2a; margin:0; padding:0; overflow-wrap:anywhere;}
+.hero p {color:#465b49; max-width:32rem; margin:.85rem 0 0; line-height:1.5;}
+.hero img {display:block; width:100%; height:100%; min-height:170px; object-fit:cover;}
+h2, h3 {letter-spacing:-.035em;}
+[data-testid="stMetric"] {background:white; border:1px solid #d6dece; border-radius:14px; padding:.85rem 1rem; height:100%;}
+[data-testid="stMetricValue"] {font:normal clamp(1.45rem,3vw,2.1rem) Georgia,serif; color:#224830;}
+[data-testid="stForm"] {background:#fff; border-radius:16px; padding:1.25rem 1.5rem;}
+[data-testid="stRadio"] [role="radiogroup"] {gap:.6rem 1.1rem;}
+@media (max-width:650px) {
+  [data-testid="stMainBlockContainer"] {padding:1.8rem .95rem;}
+  .hero {grid-template-columns: 2.4fr 1fr;}
+  .hero h1 {font-size:2.2rem;} .hero-copy {padding:1.1rem;}
+  .hero img {min-height:145px;} .hero p {font-size:.88rem;}
+  [data-testid="stForm"] {padding:1rem;}
+}
