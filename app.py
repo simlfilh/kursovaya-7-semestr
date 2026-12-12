@@ -190,7 +190,7 @@ def food_browser():
     category = st.selectbox("Food category", categories)
     options = foods.index[foods["category"] == category].tolist()
     index = st.selectbox("Food", options, format_func=lambda i: foods.at[i, "name"])
-        grams = st.number_input(
+    grams = st.number_input(
         "Serving weight (g)",
         min_value=1,
         value=100,
