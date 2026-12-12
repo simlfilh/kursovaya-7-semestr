@@ -143,8 +143,17 @@ def meal_planner(values):
     for meal, portion in menu.groupby("Meal", sort=False):
         with st.container(border=True):
             st.subheader(f"{meal} · {portion['kcal'].sum():,.0f} kcal")
-            st.dataframe(portion[["Item", "Grams", "kcal"]].round().rename(columns={"kcal": "Energy (kcal)"}),
-                         hide_index=True)
+                        display_table = (
+                portion[["Item", "Grams", *library.NUTRIENTS]]
+                .round({"Grams": 0, "kcal": 0, "protein": 1, "fat": 1, "carbs": 1})
+                .rename(columns={
+                    "kcal": "Energy (kcal)",
+                    "protein": "Protein (g)",
+                    "fat": "Fat (g)",
+                    "carbs": "Carbs (g)",
+                })
+            )
+            st.dataframe(display_table, hide_index=True)
     st.subheader("Menu totals")
     metrics(menu[library.NUTRIENTS].sum())
 
